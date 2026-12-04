@@ -10,6 +10,7 @@ Ouvrir `dimensionnement/index.html`. Sur iPhone ou Android, « Ajouter à l'écr
 - **Tuyau mère** : plus petit PE100 PN10 dont la vitesse reste sous 1,5 m/s (ou diamètre imposé au curseur), avec vitesse et perte de charge.
 - **Rampe** : diamètre conseillé (règle des 20 % de variation de pression, ou plage de régulation pour les goutteurs autorégulants).
 - **Arrosage** : pluviométrie, recouvrement, durée par poste et par jour.
+- **Plan d'implantation** : dessin à l'échelle de la parcelle avec rampes, arroseurs, portées, postes en couleur, conduite mère et borne.
 
 ## Données des arroseurs
 - Goutteurs : lus dans `boutique/produits.js` (le catalogue de la boutique), plus des tubes à goutteurs intégrés.

@@ -190,6 +190,8 @@ tr.trop td { color: var(--muted); }
 .synthese .v.mauvais { color: #FFB4AE; }
 .synthese .v.bon { color: #B8E6B0; }
 
+.plan { margin: 8px -8px 0; overflow-x: auto; }
+.plan svg { display: block; width: 100%; height: auto; min-width: 300px; }
 .pied { color: var(--muted); font-size: 13px; text-align: center; padding: 0 16px 16px; }
 .cache { display: none !important; }
 @media (min-width: 720px) {
@@ -244,6 +246,13 @@ tr.trop td { color: var(--muted); }
     </details>
   </section>
 
+  <section class="carte" id="carte-plan">
+    <h2>Plan d'implantation</h2>
+    <label class="interrupteur" id="ligne-portees"><span>Afficher la portée des arroseurs</span><input type="checkbox" id="voir-portees" checked></label>
+    <div class="plan" id="plan"></div>
+    <p class="aide" id="plan-note" style="margin-top:8px"></p>
+  </section>
+
   <section class="carte resultats" id="resultats" aria-live="polite"></section>
 
   <div class="actions">
@@ -262,6 +271,7 @@ tr.trop td { color: var(--muted); }
 <script src="../boutique/produits.js"></script>
 <script src="calc.js"></script>
 <script src="arroseurs.js"></script>
+<script src="plan.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

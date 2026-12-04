@@ -279,7 +279,15 @@
       (modifie ? ' · <b>valeurs modifiées au curseur</b>' : '');
 
     afficherResultats(r, e, mode);
+    afficherPlan(r, e, mode);
     sauver();
+  }
+
+  function afficherPlan(r, e, mode) {
+    document.getElementById('ligne-portees').classList.toggle('cache', mode === 'goutte');
+    var p = window.Plan.dessinerPlan(e, r, mode, { portees: document.getElementById('voir-portees').checked });
+    document.getElementById('plan').innerHTML = p.svg;
+    document.getElementById('plan-note').textContent = p.note;
   }
 
   function ligne(t, val) { return '<tr><td>' + t + '</td><td>' + val + '</td></tr>'; }
@@ -432,6 +440,7 @@
     etat.valeurs[etat.mode] = valeursDefaut(etat.mode);
     construire();
   });
+  document.getElementById('voir-portees').addEventListener('change', majTout);
   document.getElementById('choix-arroseur').addEventListener('change', function () {
     appliquerArroseur(v(), etat.mode, arroseurParId(etat.mode, this.value));
     majTout();

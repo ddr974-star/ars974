@@ -131,3 +131,18 @@ test('goutteurs lus depuis le catalogue de la boutique', function () {
 test('débit de buse d\'asperseur', function () {
   proche(A.debitBuse(4, 3), 1050, 30);
 });
+
+test('plan d\'implantation : un point par arroseur, lignes seules au-delà du seuil', function () {
+  var Plan = require('../plan.js');
+  var r = Dim.dimensionner(base);
+  var p = Plan.dessinerPlan(base, r, 'aspersion', { portees: false });
+  assert.ok(/^<svg/.test(p.svg));
+  // 40 arroseurs, aucun cercle de portée
+  assert.strictEqual((p.svg.match(/<circle /g) || []).length, 40);
+  var avecPortees = Plan.dessinerPlan(base, r, 'aspersion', { portees: true });
+  assert.strictEqual((avecPortees.svg.match(/<circle /g) || []).length, 80);
+  var g = { mode: 'goutte', longueur: 300, largeur: 200, ecartArroseur: 0.5, ecartRampe: 1, debitArroseur: 2, pressionArroseur: 1, postes: 4, distanceBorne: 0, denivele: 0, efficience: 90, besoinJour: 4 };
+  var pg = Plan.dessinerPlan(g, Dim.dimensionner(g), 'goutte');
+  assert.strictEqual((pg.svg.match(/<circle /g) || []).length, 0);
+  assert.ok(/ne sont pas tous dessinés/.test(pg.note));
+});
