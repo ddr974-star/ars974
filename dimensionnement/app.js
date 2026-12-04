@@ -337,8 +337,8 @@
     var html =
       '<h2>Résultats</h2>' +
       '<div class="kpis">' +
-        '<div class="kpi fort" id="res-debit"><div class="t">Débit à la borne</div><div class="v">' + fmt(r.debitBorne, 2) + ' <small>m³/h</small></div></div>' +
-        '<div class="kpi fort" id="res-pression"><div class="t">Pression à la borne</div><div class="v">' + fmt(r.pressionBorne, 2) + ' <small>bar</small></div></div>' +
+        '<div class="kpi fort" id="res-debit"><div class="t">Débit demandé à la borne</div><div class="v">' + fmt(r.debitBorne, 2) + ' <small>m³/h</small></div>' + (e.borneDebit > 0 ? '<div class="t">dispo : ' + fmt(e.borneDebit, 1) + ' m³/h</div>' : '') + '</div>' +
+        '<div class="kpi fort" id="res-pression"><div class="t">Pression demandée à la borne</div><div class="v">' + fmt(r.pressionBorne, 2) + ' <small>bar</small></div>' + (e.bornePression > 0 ? '<div class="t">dispo : ' + fmt(e.bornePression, 1) + ' bar</div>' : '') + '</div>' +
         '<div class="kpi fort" id="res-mere"><div class="t">Tuyau mère</div><div class="v">Ø' + r.tubeMere.de + ' <small>mm</small></div></div>' +
         '<div class="kpi"><div class="t">Débit total parcelle</div><div class="v">' + fmt(r.debitTotal, 2) + ' <small>m³/h</small></div></div>' +
       '</div>' +
@@ -351,14 +351,14 @@
         ligne('Débit unitaire', fmt(e.debitArroseur, mode === 'goutte' ? 1 : 0) + ' L/h à ' + fmt(e.pressionArroseur, 1) + ' bar') +
         ligne('Débit total (tout ouvert)', fmt(r.debitTotal, 2) + ' m³/h') +
         ligne('Postes', r.postes + ' poste' + (r.postes > 1 ? 's' : '') + ' de ' + r.rampesParPoste + ' rampe' + (r.rampesParPoste > 1 ? 's' : '')) +
-        ligne('Débit par poste = débit borne', fmt(r.debitPoste, 2) + ' m³/h' + (okDebit ? '' : ' ⚠')) +
+        ligne('Débit par poste = débit demandé à la borne', fmt(r.debitPoste, 2) + ' m³/h' + (okDebit ? '' : ' ⚠')) +
         (e.borneDebit > 0 ? ligne('Postes minimum pour la borne', String(Math.min(r.postesMini, r.nbRampes))) : '') +
       '</table>' +
 
       '<h3>Pression nécessaire à la borne</h3>' +
       '<div class="barre">' + barre + '</div><div class="legende">' + legende + '</div>' +
       '<table>' + tablePression +
-        '<tr class="total"><td>Pression à la borne</td><td>' + fmt(r.pressionBorne, 2) + ' bar' + (okPression ? '' : ' ⚠') + '</td></tr>' +
+        '<tr class="total"><td>Pression demandée à la borne</td><td>' + fmt(r.pressionBorne, 2) + ' bar' + (okPression ? '' : ' ⚠') + '</td></tr>' +
         (e.bornePression > 0 ? ligne('Pression disponible', fmt(e.bornePression, 1) + ' bar') : '') +
       '</table>' +
 
@@ -418,7 +418,7 @@
       'Arroseur : ' + arroseurParId(x.mode, e.arroseur).nom + ' (' + fmt(e.debitArroseur, 1) + ' L/h à ' + fmt(e.pressionArroseur, 1) + ' bar)',
       'Parcelle : ' + fmt(e.longueur, 0) + ' × ' + fmt(e.largeur, 0) + ' m, écartement ' + fmt(e.ecartArroseur, 2) + ' × ' + fmt(e.ecartRampe, 2) + ' m',
       'Arroseurs : ' + r.nbArroseurs + ', débit total ' + fmt(r.debitTotal, 2) + ' m³/h, ' + r.postes + ' poste(s)',
-      'Borne : ' + fmt(r.debitBorne, 2) + ' m³/h à ' + fmt(r.pressionBorne, 2) + ' bar (dénivelé ' + fmt(e.denivele, 1) + ' m = ' + fmt(r.pressionDenivele, 2) + ' bar)',
+      'Borne, demandé : ' + fmt(r.debitBorne, 2) + ' m³/h à ' + fmt(r.pressionBorne, 2) + ' bar (disponible ' + fmt(e.borneDebit, 1) + ' m³/h à ' + fmt(e.bornePression, 1) + ' bar) (dénivelé ' + fmt(e.denivele, 1) + ' m = ' + fmt(r.pressionDenivele, 2) + ' bar)',
       'Tuyau mère : ' + r.tubeMere.nom + ', ' + fmt(r.longueurMere, 0) + ' m, ' + fmt(r.vitesseMere, 2) + ' m/s, perte ' + fmt(r.perteMere, 2) + ' bar',
       'Rampe : ' + r.tubeRampe.nom + ', perte ' + fmt(r.perteRampe, 2) + ' bar',
       'Pluviométrie ' + fmt(r.pluviometrie, 1) + ' mm/h, durée par poste ' + duree(r.dureePoste)
