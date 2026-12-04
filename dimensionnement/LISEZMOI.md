@@ -1,0 +1,25 @@
+# Dimensionnement irrigation
+
+Application web pour téléphone : dimensionner une parcelle en **aspersion**, **micro-aspersion** ou **goutte-à-goutte**. Tous les paramètres se règlent au curseur (ou en tapant la valeur), les résultats se mettent à jour en direct.
+
+Ouvrir `dimensionnement/index.html`. Sur iPhone ou Android, « Ajouter à l'écran d'accueil » l'installe comme une application ; elle fonctionne ensuite hors réseau.
+
+## Ce que l'outil calcule
+- **Débit** : nombre d'arroseurs, débit total, débit par poste (= débit à fournir par la borne), postes minimum pour la borne.
+- **Pression à la borne** : pression de l'arroseur + canne + rampe + conduite mère + **dénivelé** (0,0981 bar/m) + pertes en tête (filtre, vanne).
+- **Tuyau mère** : plus petit PE100 PN10 dont la vitesse reste sous 1,5 m/s (ou diamètre imposé au curseur), avec vitesse et perte de charge.
+- **Rampe** : diamètre conseillé (règle des 20 % de variation de pression, ou plage de régulation pour les goutteurs autorégulants).
+- **Arrosage** : pluviométrie, recouvrement, durée par poste et par jour.
+- **Plan d'implantation** : dessin à l'échelle de la parcelle avec rampes, arroseurs, portées, postes en couleur, conduite mère et borne.
+
+## Données des arroseurs
+- Goutteurs : lus dans `boutique/produits.js` (le catalogue de la boutique), plus des tubes à goutteurs intégrés.
+- Asperseurs et micro-asperseurs : valeurs indicatives dans `arroseurs.js`, à vérifier sur la fiche du fabricant. On peut y ajouter des modèles.
+
+## Méthode
+Darcy-Weisbach avec Swamee-Jain (tube PE, rugosité 0,007 mm, eau à 20 °C), facteur de Christiansen pour les tubes à sorties multiples, ¾ de la perte de la rampe pour les arroseurs non régulés.
+
+## Tests
+```
+node --test dimensionnement/test/calc.test.js
+```

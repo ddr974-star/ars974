@@ -1,0 +1,148 @@
+/* Tests des calculs : node --test dimensionnement/test/ */
+'use strict';
+var test = require('node:test');
+var assert = require('node:assert');
+var path = require('path');
+var Dim = require('../calc.js');
+var A = require('../arroseurs.js');
+
+function proche(a, b, tol, msg) {
+  assert.ok(Math.abs(a - b) <= tol, (msg || '') + ' : ' + a + ' au lieu de ' + b + ' ± ' + tol);
+}
+
+var base = {
+  mode: 'aspersion', longueur: 100, largeur: 60, ecartArroseur: 12, ecartRampe: 12,
+  debitArroseur: 1050, pressionArroseur: 3, portee: 13, postes: 2, alimentationMilieu: false,
+  distanceBorne: 50, denivele: 5, pertesSingulieres: 10, pertesEquipement: 0.2, hauteurCanne: 1,
+  borneDebit: 30, bornePression: 5, besoinJour: 5, efficience: 75, diametreMere: -1, diametreRampe: -1
+};
+function avec(x) { return Object.assign({}, base, x); }
+
+test('perte de charge PE conforme aux abaques', function () {
+  // PE Ø63 PN10 (DI 55,4) à 10 m³/h : environ 2,5 m / 100 m
+  proche(Dim.perteUnitaire(10, 55.4) * 100, 2.5, 0.2, 'Ø63 à 10 m³/h');
+  // Recoupement avec Hazen-Williams (C = 150, tube PE) à 10 % près, en régime bien turbulent
+  // (Hazen-Williams sous-estime les pertes dans les petits tubes à faible débit)
+  [[2, 28], [10, 55.4], [25, 79.2]].forEach(function (c) {
+    var q = c[0] / 3600, d = c[1] / 1000;
+    var hw = 10.67 * Math.pow(q, 1.852) / (Math.pow(150, 1.852) * Math.pow(d, 4.87));
+    var dw = Dim.perteUnitaire(c[0], c[1]);
+    assert.ok(Math.abs(dw - hw) / hw < 0.1, 'Q ' + c[0] + ' m³/h, DI ' + c[1] + ' mm : ' + dw + ' / ' + hw);
+  });
+  assert.strictEqual(Dim.perteUnitaire(0, 28), 0);
+});
+
+test('facteur de Christiansen', function () {
+  assert.strictEqual(Dim.facteurChristiansen(1), 1);
+  proche(Dim.facteurChristiansen(100), 0.369, 0.005, 'n = 100');
+  assert.ok(Dim.facteurChristiansen(5) > Dim.facteurChristiansen(50));
+});
+
+test('débit selon la pression', function () {
+  proche(Dim.debitAPression(1000, 3, 4), 1154.7, 0.1);
+});
+
+test('comptage des arroseurs, débits et pluviométrie', function () {
+  var r = Dim.dimensionner(base);
+  assert.strictEqual(r.nbRampes, 5);
+  assert.strictEqual(r.arroseursParRampe, 8);
+  assert.strictEqual(r.nbArroseurs, 40);
+  proche(r.debitTotal, 42, 1e-9);
+  assert.strictEqual(r.rampesParPoste, 3);
+  proche(r.debitPoste, 25.2, 1e-9);
+  proche(r.debitBorne, r.debitPoste, 1e-9);
+  proche(r.pluviometrie, 1050 / 144, 1e-9);
+});
+
+test('conduite mère auto : plus petit diamètre sous 1,5 m/s', function () {
+  var r = Dim.dimensionner(base);
+  assert.ok(r.vitesseMere <= 1.5);
+  assert.ok(r.candidatsMere[r.indexMere - 1].vitesse > 1.5);
+  assert.strictEqual(r.tubeMere.de, 90);
+});
+
+test('diamètre imposé : vitesse trop forte signalée', function () {
+  var r = Dim.dimensionner(avec({ diametreMere: 3 })); // Ø50
+  assert.strictEqual(r.tubeMere.de, 50);
+  assert.ok(r.alertes.some(function (a) { return /Vitesse/.test(a.texte); }));
+});
+
+test('pression à la borne = somme des termes', function () {
+  var r = Dim.dimensionner(base);
+  var attendu = 3 + 0.75 * r.perteRampe + 0.0981 * 1 + r.perteMere + 0.0981 * 5 + 0.2;
+  proche(r.pressionBorne, attendu, 1e-9);
+});
+
+test('le dénivelé ajoute 0,0981 bar par mètre, négatif en descente', function () {
+  var a = Dim.dimensionner(avec({ denivele: 0 }));
+  var b = Dim.dimensionner(avec({ denivele: 10 }));
+  var c = Dim.dimensionner(avec({ denivele: -10 }));
+  proche(b.pressionBorne - a.pressionBorne, 0.981, 1e-9);
+  proche(c.pressionBorne - a.pressionBorne, -0.981, 1e-9);
+});
+
+test('plus de postes : moins de débit, moins de perte dans la conduite mère', function () {
+  var a = Dim.dimensionner(avec({ postes: 1, diametreMere: 6 }));
+  var b = Dim.dimensionner(avec({ postes: 5, diametreMere: 6 }));
+  assert.ok(b.debitBorne < a.debitBorne);
+  assert.ok(b.perteMere < a.perteMere);
+});
+
+test('alertes borne insuffisante', function () {
+  var r = Dim.dimensionner(avec({ borneDebit: 10, bornePression: 3 }));
+  assert.ok(r.alertes.some(function (a) { return /borne fournit/.test(a.texte); }));
+  assert.ok(r.alertes.some(function (a) { return /bar à la borne/.test(a.texte); }));
+  assert.strictEqual(r.postesMini, 5);
+});
+
+test('goutte-à-goutte autorégulant : perte admise sur la plage de régulation', function () {
+  var r = Dim.dimensionner({
+    mode: 'goutte', longueur: 80, largeur: 40, ecartArroseur: 0.5, ecartRampe: 1, debitArroseur: 2,
+    pressionArroseur: 1.5, autoregulant: true, pMin: 1, pMax: 3.5, postes: 1, distanceBorne: 20,
+    denivele: 0, pertesSingulieres: 10, pertesEquipement: 0.5, borneDebit: 0, bornePression: 0,
+    besoinJour: 4, efficience: 90, diametreMere: -1, diametreRampe: -1
+  });
+  proche(r.perteAdmiseRampe, 3.5 - 1.2, 1e-9);
+  proche(r.pressionEntreeRampe, 1.2 + r.perteRampe, 1e-9);
+  assert.strictEqual(r.nbArroseurs, 40 * 160);
+  proche(r.pluviometrie, 4, 1e-9);
+});
+
+test('alimentation au milieu : rampe plus courte, perte plus faible', function () {
+  var a = Dim.dimensionner(avec({ diametreRampe: 3 }));
+  var b = Dim.dimensionner(avec({ diametreRampe: 3, alimentationMilieu: true }));
+  assert.ok(b.perteRampe < a.perteRampe / 4);
+});
+
+test('goutteurs lus depuis le catalogue de la boutique', function () {
+  global.window = {};
+  require(path.join(__dirname, '..', '..', 'boutique', 'produits.js'));
+  var l = A.goutteursBoutique(global.window.CATALOGUE);
+  assert.ok(l.length >= 4);
+  var ceta = l.filter(function (g) { return /CETA/.test(g.nom); })[0];
+  assert.ok(ceta.autoregulant);
+  assert.strictEqual(ceta.pMin, 0.5);
+  assert.strictEqual(ceta.pMax, 3);
+  var nestos = l.filter(function (g) { return /NESTOS/.test(g.nom); })[0];
+  assert.strictEqual(nestos.autoregulant, false);
+  assert.strictEqual(nestos.pression, 1);
+});
+
+test('débit de buse d\'asperseur', function () {
+  proche(A.debitBuse(4, 3), 1050, 30);
+});
+
+test('plan d\'implantation : un point par arroseur, lignes seules au-delà du seuil', function () {
+  var Plan = require('../plan.js');
+  var r = Dim.dimensionner(base);
+  var p = Plan.dessinerPlan(base, r, 'aspersion', { portees: false });
+  assert.ok(/^<svg/.test(p.svg));
+  // 40 arroseurs, aucun cercle de portée
+  assert.strictEqual((p.svg.match(/<circle /g) || []).length, 40);
+  var avecPortees = Plan.dessinerPlan(base, r, 'aspersion', { portees: true });
+  assert.strictEqual((avecPortees.svg.match(/<circle /g) || []).length, 80);
+  var g = { mode: 'goutte', longueur: 300, largeur: 200, ecartArroseur: 0.5, ecartRampe: 1, debitArroseur: 2, pressionArroseur: 1, postes: 4, distanceBorne: 0, denivele: 0, efficience: 90, besoinJour: 4 };
+  var pg = Plan.dessinerPlan(g, Dim.dimensionner(g), 'goutte');
+  assert.strictEqual((pg.svg.match(/<circle /g) || []).length, 0);
+  assert.ok(/ne sont pas tous dessinés/.test(pg.note));
+});
