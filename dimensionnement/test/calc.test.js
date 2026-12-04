@@ -146,3 +146,19 @@ test('plan d\'implantation : un point par arroseur, lignes seules au-delà du se
   assert.strictEqual((pg.svg.match(/<circle /g) || []).length, 0);
   assert.ok(/ne sont pas tous dessinés/.test(pg.note));
 });
+
+test('14 micro-asperseurs de 103 L/h sur PEBD Ø16 : refusé', function () {
+  var e = { mode: 'micro', longueur: 70, largeur: 10, ecartArroseur: 5, ecartRampe: 5, debitArroseur: 103,
+    pressionArroseur: 2, portee: 4, postes: 1, distanceBorne: 10, denivele: 0, pertesSingulieres: 10,
+    pertesEquipement: 0.3, hauteurCanne: 0.5, borneDebit: 10, bornePression: 4, besoinJour: 5, efficience: 85,
+    diametreMere: -1, diametreRampe: 0 };
+  var r = Dim.dimensionner(e);
+  assert.strictEqual(r.arroseursParRampe, 14);
+  assert.ok(r.vitesseRampe > 2.5);
+  assert.ok(r.alertes.some(function (a) { return /ne fait pas passer/.test(a.texte); }));
+  assert.ok(r.maxArroseursRampe < 14);
+  // En automatique, l'outil choisit un tube plus gros qui accepte les 14 arroseurs
+  var auto = Dim.dimensionner(Object.assign({}, e, { diametreRampe: -1 }));
+  assert.ok(auto.tubeRampe.de > 16);
+  assert.ok(auto.maxArroseursRampe >= 14);
+});

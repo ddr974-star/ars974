@@ -33,6 +33,7 @@
   ];
   var RUGOSITE_PE = 0.007; // mm
   var VITESSE_MAX = 1.5;   // m/s, limite usuelle dans une conduite d'irrigation
+  var VITESSE_MAX_RAMPE = 2; // m/s, limite dans une rampe
 
   /* Vitesse (m/s) pour un débit en m³/h dans un tube de diamètre intérieur di (mm). */
   function vitesse(qM3h, diMm) {
@@ -146,7 +147,7 @@
     if (iR === undefined || iR < 0 || iR >= TUBES_RAMPE.length) {
       iR = TUBES_RAMPE.length - 1;
       for (var k = 0; k < TUBES_RAMPE.length; k++) {
-        if (perteRampe(TUBES_RAMPE[k]) <= perteAdmise && vitesse(qRampe, TUBES_RAMPE[k].di) <= 2) { iR = k; break; }
+        if (perteRampe(TUBES_RAMPE[k]) <= perteAdmise && vitesse(qRampe, TUBES_RAMPE[k].di) <= VITESSE_MAX_RAMPE) { iR = k; break; }
       }
       r.rampeAuto = true;
     }
@@ -155,8 +156,23 @@
     r.perteRampe = perteRampe(r.tubeRampe);
     r.vitesseRampe = vitesse(qRampe, r.tubeRampe.di);
     if (r.perteRampe > perteAdmise) {
-      r.alertes.push({ niveau: 'alerte', texte: 'La perte de charge dans la rampe (' + r.perteRampe.toFixed(2) + ' bar) dépasse ce qui est admis (' + perteAdmise.toFixed(2) + ' bar) : l\'arrosage sera irrégulier. Prenez un tube plus gros, raccourcissez la rampe ou alimentez-la au milieu.' });
+      r.alertes.push({ niveau: 'alerte', texte: 'La perte de charge dans la rampe (' + fmt(r.perteRampe, 2) + ' bar) dépasse ce qui est admis (' + fmt(perteAdmise, 2) + ' bar) : l\'arrosage sera irrégulier. Prenez un tube plus gros, raccourcissez la rampe ou alimentez-la au milieu.' });
     }
+    if (r.vitesseRampe > VITESSE_MAX_RAMPE) {
+      r.alertes.push({ niveau: 'alerte', texte: 'Vitesse de ' + fmt(r.vitesseRampe, 2) + ' m/s dans la rampe ' + r.tubeRampe.nom + ' (maximum conseillé ' + fmt(VITESSE_MAX_RAMPE, 1) + ' m/s) : ce tube ne fait pas passer ' + fmt(qRampe * 1000, 0) + ' L/h.' });
+    }
+    // Nombre maxi d'arroseurs que ce tube accepte avec le même écartement
+    r.maxArroseursRampe = 0;
+    for (var nMax = 1; nMax <= 2000; nMax++) {
+      var qn = nMax * qa / 1000;
+      var pn2 = mVersBar(perteUnitaire(qn, r.tubeRampe.di) * nMax * ea * facteurChristiansen(nMax) * coefSing);
+      if (pn2 > perteAdmise || vitesse(qn, r.tubeRampe.di) > VITESSE_MAX_RAMPE) break;
+      r.maxArroseursRampe = nMax;
+    }
+    if (r.maxArroseursRampe < sortiesRampe) {
+      r.alertes.push({ niveau: 'alerte', texte: 'Un tube ' + r.tubeRampe.nom + ' accepte au plus ' + r.maxArroseursRampe + ' arroseurs de ' + fmt(qa, qa < 10 ? 1 : 0) + ' L/h tous les ' + fmt(ea, 2) + ' m' + (e.alimentationMilieu ? ' de chaque côté' : '') + ', il en faut ' + sortiesRampe + '.' });
+    }
+
     // Pression à l'entrée de la rampe
     if (e.autoregulant) {
       r.pressionEntreeRampe = pFin + r.perteRampe;
@@ -191,7 +207,7 @@
     r.vitesseMere = r.candidatsMere[iM].vitesse;
     r.perteMere = r.candidatsMere[iM].perte;
     if (r.vitesseMere > VITESSE_MAX) {
-      r.alertes.push({ niveau: 'alerte', texte: 'Vitesse de ' + r.vitesseMere.toFixed(2) + ' m/s dans la conduite mère (maximum conseillé 1,5 m/s) : risque de coups de bélier et pertes de charge fortes.' });
+      r.alertes.push({ niveau: 'alerte', texte: 'Vitesse de ' + fmt(r.vitesseMere, 2) + ' m/s dans la conduite mère (maximum conseillé 1,5 m/s) : risque de coups de bélier et pertes de charge fortes.' });
     }
 
     // ---------- Borne ----------

@@ -375,7 +375,8 @@
         ligne('Tube', r.tubeRampe.nom + (r.rampeAuto ? ' (auto)' : '')) +
         ligne('Longueur alimentée', fmt(r.longueurRampe, 0) + ' m' + (e.alimentationMilieu ? ' × 2 (au milieu)' : '')) +
         ligne('Débit en entrée de rampe', fmt(r.debitRampe * 1000, 0) + ' L/h') +
-        ligne('Vitesse', fmt(r.vitesseRampe, 2) + ' m/s') +
+        ligne('Vitesse', fmt(r.vitesseRampe, 2) + ' m/s' + (r.vitesseRampe > 2 ? ' ⚠' : '')) +
+        ligne('Arroseurs maxi sur ce tube', r.maxArroseursRampe + (e.alimentationMilieu ? ' par côté' : '') + ' (il en faut ' + (e.alimentationMilieu ? Math.ceil(r.arroseursParRampe / 2) : r.arroseursParRampe) + ')' + (r.maxArroseursRampe < (e.alimentationMilieu ? Math.ceil(r.arroseursParRampe / 2) : r.arroseursParRampe) ? ' ⚠' : '')) +
         ligne('Perte de charge', fmt(r.perteRampe, 2) + ' bar (admis ' + fmt(r.perteAdmiseRampe, 2) + ')') +
         ligne('Pression en entrée de rampe', fmt(r.pressionEntreeRampe, 2) + ' bar') +
       '</table>' +
