@@ -9,19 +9,19 @@
   var DEFAUTS = {
     aspersion: {
       arroseur: 'ndj-5035-sd-4-0-mm-noire-mono-', longueur: 100, largeur: 60, ecartArroseur: 12, ecartRampe: 12, postes: 3,
-      alimentationMilieu: false, limites: false, distanceBorne: 50, denivele: 5, borneDebit: 20, bornePression: 4.5,
+      alimentationMilieu: false, limites: false, sansSecteur: false, distanceBorne: 50, denivele: 5, borneDebit: 20, bornePression: 4.5,
       pertesSingulieres: 10, pertesEquipement: 0.2, hauteurCanne: 1, besoinJour: 5, efficience: 75,
       diametreMere: -1, diametreRampe: -1
     },
     micro: {
       arroseur: 'hadar-7110-1-4-mm', longueur: 60, largeur: 40, ecartArroseur: 5, ecartRampe: 5, postes: 2,
-      alimentationMilieu: false, limites: false, distanceBorne: 30, denivele: 2, borneDebit: 10, bornePression: 3,
+      alimentationMilieu: false, limites: false, sansSecteur: false, distanceBorne: 30, denivele: 2, borneDebit: 10, bornePression: 3,
       pertesSingulieres: 10, pertesEquipement: 0.3, hauteurCanne: 0.5, besoinJour: 5, efficience: 85,
       diametreMere: -1, diametreRampe: -1
     },
     goutte: {
       arroseur: 'gaine-16-2-50', longueur: 50, largeur: 30, ecartArroseur: 0.5, ecartRampe: 1, postes: 2,
-      alimentationMilieu: false, limites: false, distanceBorne: 20, denivele: 0, borneDebit: 5, bornePression: 3,
+      alimentationMilieu: false, limites: false, sansSecteur: false, distanceBorne: 20, denivele: 0, borneDebit: 5, bornePression: 3,
       pertesSingulieres: 10, pertesEquipement: 0.5, hauteurCanne: 0, besoinJour: 4, efficience: 90,
       diametreMere: -1, diametreRampe: -1
     }
@@ -57,7 +57,8 @@
         { cle: 'ecartRampe', label: g ? 'Écartement entre lignes' : 'Écartement entre rampes', min: g ? 0.3 : mi ? 1 : 3, max: g ? 6 : mi ? 12 : 30, pas: g ? 0.05 : 0.5, unite: 'm' },
         { cle: 'postes', label: 'Nombre de postes', min: 1, max: 30, pas: 1, unite: '', note: 'Secteurs arrosés l\'un après l\'autre.' },
         { cle: 'alimentationMilieu', type: 'bool', label: 'Rampes alimentées au milieu' }
-      ].concat(g ? [] : [{ cle: 'limites', type: 'bool', label: 'Arroser jusqu\'aux limites sans déborder (arroseurs en secteur sur les bords)' }]);
+      ].concat(g ? [] : [{ cle: 'limites', type: 'bool', label: 'Arroser jusqu\'aux limites sans déborder (arroseurs en secteur sur les bords)' },
+        { cle: 'sansSecteur', type: 'bool', label: 'Arroseurs sans secteur : supprimer les rampes de bord', siLimites: true }]);
     },
     borne: [
       { cle: 'borneDebit', label: 'Débit disponible à la borne', min: 0.5, max: 120, pas: 0.5, unite: 'm³/h' },
@@ -272,6 +273,7 @@
       ch.maj(r);
       if (ch.def.siAuto) ch.el.classList.toggle('cache', !e.autoregulant);
       if (ch.def.siPasAuto) ch.el.classList.toggle('cache', !!e.autoregulant);
+      if (ch.def.siLimites) ch.el.classList.toggle('cache', !e.limites);
     });
 
     var a = arroseurParId(mode, e.arroseur);
@@ -356,7 +358,7 @@
       'carte-parcelle': fmt(e.longueur, 0) + ' × ' + fmt(e.largeur, 0) + ' m · ' + fmt(r.ecartReelArroseur, 2) + ' × ' + fmt(r.ecartReelRampe, 2) + ' m · ' + r.postes + ' poste' + (r.postes > 1 ? 's' : ''),
       'carte-borne': fmt(e.borneDebit, 1) + ' m³/h · ' + fmt(e.bornePression, 1) + ' bar · ' + fmt(e.distanceBorne, 0) + ' m · dénivelé ' + fmt(e.denivele, 1) + ' m',
       'carte-tuyaux': 'Mère Ø' + r.tubeMere.de + ' · rampe Ø' + r.tubeRampe.de,
-      'carte-plan': r.nbArroseurs.toLocaleString('fr-FR') + ' ' + (mode === 'goutte' ? 'goutteurs' : 'arroseurs') + (r.limites ? ' · en limite' : ''),
+      'carte-plan': r.nbArroseurs.toLocaleString('fr-FR') + ' ' + (mode === 'goutte' ? 'goutteurs' : 'arroseurs') + (r.sansSecteur ? ' · sans rampes de bord' : r.limites ? ' · en limite' : ''),
       'resultats': fmt(r.debitBorne, 1) + ' m³/h · ' + fmt(r.pressionBorne, 2) + ' bar · Ø' + r.tubeMere.de
     };
     document.querySelectorAll('.carte[id]').forEach(function (c) {
@@ -459,6 +461,7 @@
 
       sous('arrosage', 'Arrosage', fmt(r.pluviometrie, 1) + ' mm/h · ' + duree(r.dureePoste) + ' par poste · ' + fmt(r.volumeJour, 1) + ' m³/j', false) + '<table>' +
         ligne('Pluviométrie', fmt(r.pluviometrie, 1) + ' mm/h') +
+        (r.sansSecteur ? ligne('Rampes de bord supprimées', String(r.rampesSupprimees)) + (r.bandeSeche > 0.05 ? ligne('Bande sèche le long des bords', fmt(r.bandeSeche, 1) + ' m') : '') + ligne('Débordement hors du terrain', r.debordement > 0.05 ? fmt(r.debordement, 1) + ' m' : 'aucun') : '') +
         (r.limites ? ligne('Écartement réel (posé en limite)', fmt(r.ecartReelArroseur, 2) + ' × ' + fmt(r.ecartReelRampe, 2) + ' m') : '') +
         (mode !== 'goutte' && e.portee > 0 && !r.limites ? ligne('Débordement hors du terrain', r.debordement > 0.05 ? fmt(r.debordement, 1) + ' m' : 'aucun') : '') +
         (mode !== 'goutte' && e.portee > 0 ? ligne('Écartement / diamètre arrosé', Math.round(r.recouvrementArroseur * 100) + ' % × ' + Math.round(r.recouvrementRampe * 100) + ' %') : '') +

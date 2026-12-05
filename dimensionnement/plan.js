@@ -59,7 +59,7 @@
       o.push('<g clip-path="url(#clip-vue)" fill="#1F6FA3" fill-opacity="0.08" stroke="#1F6FA3" stroke-opacity="0.35" stroke-width="1">');
       for (var a = 0; a < nR; a++) for (var b = 0; b < nA; b++) {
         var cx = X(PX[b]), cy = Y(PY[a]);
-        if (!r.limites) { o.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + R.toFixed(1) + '"/>'); continue; }
+        if (!r.limites || r.sansSecteur) { o.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + R.toFixed(1) + '"/>'); continue; }
         // Secteur tourné vers l'intérieur : bornes d'angle selon le bord
         var gauche = b === 0, droite = b === nA - 1, haut = a === 0, bas = a === nR - 1;
         if (!gauche && !droite && !haut && !bas) { o.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + R.toFixed(1) + '"/>'); continue; }
@@ -129,7 +129,8 @@
     o.push('</svg>');
 
     var note = [];
-    if (r.limites) note.push('Arroseurs posés sur les limites, en secteur tourné vers l\'intérieur : l\'eau reste dans le terrain. Écartement réel ' + f(ea, 2) + ' × ' + f(el, 2) + ' m.');
+    if (r.sansSecteur) note.push('Arroseurs sans secteur : rampes de bord et arroseurs en bout de rampe supprimés, tous en plein cercle.');
+    else if (r.limites) note.push('Arroseurs posés sur les limites, en secteur tourné vers l\'intérieur : l\'eau reste dans le terrain. Écartement réel ' + f(ea, 2) + ' × ' + f(el, 2) + ' m.');
     else {
       note.push('Premier ' + (mode === 'goutte' ? 'goutteur' : 'arroseur') + ' et première ' + (mode === 'goutte' ? 'ligne' : 'rampe') + ' à ' + f(ea / 2, 2) + ' m et ' + f(el / 2, 2) + ' m du bord (demi-écartement).');
       if (r.debordement > 0.05) note.push('Les cercles dépassent la limite rouge de ' + f(r.debordement, 1) + ' m.');

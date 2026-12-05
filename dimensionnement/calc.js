@@ -115,7 +115,11 @@
       ea = L / (nX - 1);
       el = W / (nY - 1);
     }
+    // Arroseurs sans secteur (plein cercle uniquement) : on supprime les rampes de bord et les arroseurs
+    // en bout de rampe, pour ne pas arroser hors du terrain.
+    var sansSecteur = limites && !!e.sansSecteur;
     r.limites = limites;
+    r.sansSecteur = sansSecteur;
     r.ecartReelArroseur = ea;
     r.ecartReelRampe = el;
 
@@ -125,7 +129,15 @@
     r.positionsX = []; r.positionsY = [];
     for (var ix = 0; ix < r.arroseursParRampe; ix++) r.positionsX.push(limites ? ix * ea : (ix + 0.5) * ea);
     for (var iy = 0; iy < r.nbRampes; iy++) r.positionsY.push(limites ? iy * el : (iy + 0.5) * el);
-    if (limites) {
+    if (sansSecteur) {
+      // On retire la première et la dernière rampe, et le premier et le dernier arroseur de chaque rampe
+      r.positionsX = nX > 2 ? r.positionsX.slice(1, -1) : [L / 2];
+      r.positionsY = nY > 2 ? r.positionsY.slice(1, -1) : [W / 2];
+      r.rampesSupprimees = r.nbRampes - r.positionsY.length;
+      r.nbRampes = r.positionsY.length;
+      r.arroseursParRampe = r.positionsX.length;
+      r.secteurs = { quart: 0, demi: 0, plein: r.nbRampes * r.arroseursParRampe };
+    } else if (limites) {
       r.secteurs = {
         quart: 4,
         demi: 2 * Math.max(0, nX - 2) + 2 * Math.max(0, nY - 2),
@@ -267,8 +279,19 @@
         if (r.debordement > 0.05) {
           r.alertes.push({ niveau: 'info', texte: 'L\'eau sort du terrain de ' + fmt(r.debordement, 1) + ' m sur les bords (portée ' + fmt(e.portee, 1) + ' m, premier arroseur à ' + fmt(Math.min(ea, el) / 2, 1) + ' m du bord). Pour l\'éviter, activez « Arroser jusqu\'aux limites sans déborder ».' });
         }
+      } else if (sansSecteur) {
+        // Premier arroseur à un écartement du bord : l'eau dépasse si la portée est plus grande,
+        // une bande reste sèche si elle est plus petite.
+        var bordMin = Math.min(r.positionsX[0], r.positionsY[0]);
+        var bordMax = Math.max(r.positionsX[0], r.positionsY[0]);
+        r.debordement = Math.max(0, e.portee - bordMin);
+        r.bandeSeche = Math.max(0, bordMax - e.portee);
+        r.alertes.push({ niveau: 'info', texte: 'Arroseurs sans secteur : les 2 rampes de bord et les arroseurs en bout de rampe sont supprimés. Il reste ' + r.nbRampes + ' rampe' + (r.nbRampes > 1 ? 's' : '') + ' de ' + r.arroseursParRampe + ' arroseurs, tous en plein cercle, le premier à ' + fmt(bordMin, 1) + ' m du bord.' +
+          (r.debordement > 0.05 ? ' L\'eau sort encore de ' + fmt(r.debordement, 1) + ' m (portée ' + fmt(e.portee, 1) + ' m).' : '') +
+          (r.bandeSeche > 0.05 ? ' Une bande de ' + fmt(r.bandeSeche, 1) + ' m le long des bords n\'est pas atteinte par l\'eau.' : '') });
       } else {
         r.debordement = 0;
+        r.alertes.push({ niveau: 'info', texte: 'Si vos arroseurs n\'ont pas de réglage de secteur, cochez « Arroseurs sans secteur » : les rampes de bord seront supprimées.' });
         r.alertes.push({ niveau: 'info', texte: 'Arroseurs en bordure : ' + r.secteurs.quart + ' en quart de cercle (90°) aux coins, ' + r.secteurs.demi + ' en demi-cercle (180°) sur les côtés, ' + r.secteurs.plein + ' en plein cercle. Avec un même débit sur un secteur plus petit, la pluviométrie double sur les côtés et quadruple aux coins : prenez des buses plus petites en bordure, ou des buses à pluviométrie constante.' });
       }
       if (ea > 0.65 * diam || el > 0.65 * diam) {

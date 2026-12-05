@@ -211,3 +211,14 @@ test('micro-aspersion : Hadar 7110 et 501-U', function () {
   assert.strictEqual(Math.round(A.interpolerTable(h.table, 2).debit), 103);
   assert.ok(c.micro.some(function (a) { return /501-U/.test(a.nom); }));
 });
+
+test('limites sans secteur : rampes de bord supprimées', () => {
+  const base = { mode: 'aspersion', longueur: 100, largeur: 60, ecartArroseur: 12, ecartRampe: 12, debitArroseur: 1000, pressionArroseur: 3, portee: 13, postes: 1, distanceBorne: 0, denivele: 0, borneDebit: 0, bornePression: 0, limites: true, besoinJour: 5, efficience: 80 };
+  const avec = Dim.dimensionner(base);
+  const sans = Dim.dimensionner(Object.assign({}, base, { sansSecteur: true }));
+  assert.equal(sans.nbRampes, avec.nbRampes - 2);
+  assert.equal(sans.arroseursParRampe, avec.arroseursParRampe - 2);
+  assert.equal(sans.secteurs.quart + sans.secteurs.demi, 0);
+  assert.ok(Math.abs(sans.positionsY[0] - sans.ecartReelRampe) < 1e-9);
+  assert.ok(sans.debordement > 0);
+});
