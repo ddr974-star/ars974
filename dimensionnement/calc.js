@@ -105,9 +105,33 @@
     var postes = Math.max(1, Math.round(e.postes));
     var coefSing = 1 + Math.max(e.pertesSingulieres || 0, 0) / 100;
 
+    // Arrosage jusqu'aux limites : arroseurs posés sur le bord, en secteur (90° aux coins, 180° sur les côtés),
+    // écartement réel ajusté pour tomber juste sur la longueur et la largeur.
+    var limites = !!e.limites && e.mode !== 'goutte';
+    var nX, nY;
+    if (limites) {
+      nX = Math.max(2, Math.round(L / ea) + 1);
+      nY = Math.max(2, Math.round(W / el) + 1);
+      ea = L / (nX - 1);
+      el = W / (nY - 1);
+    }
+    r.limites = limites;
+    r.ecartReelArroseur = ea;
+    r.ecartReelRampe = el;
+
     r.surface = L * W;
-    r.nbRampes = Math.max(1, Math.round(W / el));
-    r.arroseursParRampe = Math.max(1, Math.round(L / ea));
+    r.nbRampes = limites ? nY : Math.max(1, Math.round(W / el));
+    r.arroseursParRampe = limites ? nX : Math.max(1, Math.round(L / ea));
+    r.positionsX = []; r.positionsY = [];
+    for (var ix = 0; ix < r.arroseursParRampe; ix++) r.positionsX.push(limites ? ix * ea : (ix + 0.5) * ea);
+    for (var iy = 0; iy < r.nbRampes; iy++) r.positionsY.push(limites ? iy * el : (iy + 0.5) * el);
+    if (limites) {
+      r.secteurs = {
+        quart: 4,
+        demi: 2 * Math.max(0, nX - 2) + 2 * Math.max(0, nY - 2),
+        plein: Math.max(0, nX - 2) * Math.max(0, nY - 2)
+      };
+    }
     r.nbArroseurs = r.nbRampes * r.arroseursParRampe;
     r.debitTotal = r.nbArroseurs * qa / 1000;         // m³/h, si tout arrosait en même temps
     r.pluviometrie = qa / (ea * el);                  // mm/h (L/h par m²)
@@ -237,6 +261,16 @@
       var diam = 2 * e.portee;
       r.recouvrementArroseur = ea / diam;
       r.recouvrementRampe = el / diam;
+      if (!limites) {
+        // Débordement : distance dont l'eau dépasse les limites du terrain
+        r.debordement = Math.max(0, e.portee - Math.min(ea, el) / 2);
+        if (r.debordement > 0.05) {
+          r.alertes.push({ niveau: 'info', texte: 'L\'eau sort du terrain de ' + fmt(r.debordement, 1) + ' m sur les bords (portée ' + fmt(e.portee, 1) + ' m, premier arroseur à ' + fmt(Math.min(ea, el) / 2, 1) + ' m du bord). Pour l\'éviter, activez « Arroser jusqu\'aux limites sans déborder ».' });
+        }
+      } else {
+        r.debordement = 0;
+        r.alertes.push({ niveau: 'info', texte: 'Arroseurs en bordure : ' + r.secteurs.quart + ' en quart de cercle (90°) aux coins, ' + r.secteurs.demi + ' en demi-cercle (180°) sur les côtés, ' + r.secteurs.plein + ' en plein cercle. Avec un même débit sur un secteur plus petit, la pluviométrie double sur les côtés et quadruple aux coins : prenez des buses plus petites en bordure, ou des buses à pluviométrie constante.' });
+      }
       if (ea > 0.65 * diam || el > 0.65 * diam) {
         r.alertes.push({ niveau: 'alerte', texte: 'Écartement trop grand pour une portée de ' + fmt(e.portee, 1) + ' m : restez sous ' + fmt(0.65 * diam, 1) + ' m (65 % du diamètre arrosé) pour un bon recouvrement.' });
       }

@@ -11,6 +11,7 @@ Ouvrir `dimensionnement/index.html`. Sur iPhone ou Android, « Ajouter à l'écr
 - **Rampe** : diamètre conseillé (règle des 20 % de variation de pression, ou plage de régulation pour les goutteurs autorégulants).
 - **Arrosage** : pluviométrie, recouvrement, durée par poste et par jour.
 - **Plan d'implantation** : dessin à l'échelle de la parcelle avec rampes, arroseurs, portées, postes en couleur, conduite mère et borne.
+- **Arroser jusqu'aux limites** : option qui pose les arroseurs sur les bords, en secteur (90° aux coins, 180° sur les côtés), pour que l'eau ne sorte pas du terrain. Sans l'option, l'outil indique de combien l'eau déborde.
 
 ## Données des arroseurs
 - Goutteurs : lus dans `boutique/produits.js` (le catalogue de la boutique), plus des tubes à goutteurs intégrés.

@@ -181,3 +181,22 @@ test('asperseurs NaanDanJain : tableaux du catalogue et interpolation', function
     }
   });
 });
+
+test('arrosage jusqu\'aux limites : arroseurs en bordure, pas de débordement', function () {
+  var n = Dim.dimensionner(base);
+  assert.ok(n.debordement > 6);                       // portée 13 m, premier arroseur à 6 m du bord
+  assert.ok(n.alertes.some(function (a) { return /sort du terrain/.test(a.texte); }));
+  var r = Dim.dimensionner(avec({ limites: true }));
+  assert.strictEqual(r.debordement, 0);
+  assert.strictEqual(r.arroseursParRampe, 9);         // 100 m / 12 m -> 8 intervalles, 9 arroseurs
+  assert.strictEqual(r.nbRampes, 6);                  // 60 m / 12 m -> 5 intervalles, 6 rampes
+  assert.strictEqual(r.positionsX[0], 0);
+  assert.strictEqual(r.positionsX[8], 100);
+  assert.strictEqual(r.secteurs.quart, 4);
+  assert.strictEqual(r.secteurs.demi, 2 * 7 + 2 * 4);
+  assert.strictEqual(r.secteurs.plein, 7 * 4);
+  proche(r.ecartReelArroseur, 12.5, 1e-9);
+  var Plan = require('../plan.js');
+  var p = Plan.dessinerPlan(avec({ limites: true }), r, 'aspersion', { portees: true });
+  assert.strictEqual((p.svg.match(/<path d="M[^"]* A/g) || []).length, 4 + 22);
+});

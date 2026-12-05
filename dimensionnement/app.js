@@ -9,19 +9,19 @@
   var DEFAUTS = {
     aspersion: {
       arroseur: 'ndj-5035-sd-4-0-mm-noire-mono-', longueur: 100, largeur: 60, ecartArroseur: 12, ecartRampe: 12, postes: 3,
-      alimentationMilieu: false, distanceBorne: 50, denivele: 5, borneDebit: 20, bornePression: 4.5,
+      alimentationMilieu: false, limites: false, distanceBorne: 50, denivele: 5, borneDebit: 20, bornePression: 4.5,
       pertesSingulieres: 10, pertesEquipement: 0.2, hauteurCanne: 1, besoinJour: 5, efficience: 75,
       diametreMere: -1, diametreRampe: -1
     },
     micro: {
       arroseur: 'micro-90', longueur: 60, largeur: 40, ecartArroseur: 5, ecartRampe: 5, postes: 2,
-      alimentationMilieu: false, distanceBorne: 30, denivele: 2, borneDebit: 10, bornePression: 3,
+      alimentationMilieu: false, limites: false, distanceBorne: 30, denivele: 2, borneDebit: 10, bornePression: 3,
       pertesSingulieres: 10, pertesEquipement: 0.3, hauteurCanne: 0.5, besoinJour: 5, efficience: 85,
       diametreMere: -1, diametreRampe: -1
     },
     goutte: {
       arroseur: 'gaine-16-2-50', longueur: 50, largeur: 30, ecartArroseur: 0.5, ecartRampe: 1, postes: 2,
-      alimentationMilieu: false, distanceBorne: 20, denivele: 0, borneDebit: 5, bornePression: 3,
+      alimentationMilieu: false, limites: false, distanceBorne: 20, denivele: 0, borneDebit: 5, bornePression: 3,
       pertesSingulieres: 10, pertesEquipement: 0.5, hauteurCanne: 0, besoinJour: 4, efficience: 90,
       diametreMere: -1, diametreRampe: -1
     }
@@ -57,7 +57,7 @@
         { cle: 'ecartRampe', label: g ? 'Écartement entre lignes' : 'Écartement entre rampes', min: g ? 0.3 : mi ? 1 : 3, max: g ? 6 : mi ? 12 : 30, pas: g ? 0.05 : 0.5, unite: 'm' },
         { cle: 'postes', label: 'Nombre de postes', min: 1, max: 30, pas: 1, unite: '', note: 'Secteurs arrosés l\'un après l\'autre.' },
         { cle: 'alimentationMilieu', type: 'bool', label: 'Rampes alimentées au milieu' }
-      ];
+      ].concat(g ? [] : [{ cle: 'limites', type: 'bool', label: 'Arroser jusqu\'aux limites sans déborder (arroseurs en secteur sur les bords)' }]);
     },
     borne: [
       { cle: 'borneDebit', label: 'Débit disponible à la borne', min: 0.5, max: 120, pas: 0.5, unite: 'm³/h' },
@@ -397,6 +397,8 @@
 
       '<h3>Arrosage</h3><table>' +
         ligne('Pluviométrie', fmt(r.pluviometrie, 1) + ' mm/h') +
+        (r.limites ? ligne('Écartement réel (posé en limite)', fmt(r.ecartReelArroseur, 2) + ' × ' + fmt(r.ecartReelRampe, 2) + ' m') : '') +
+        (mode !== 'goutte' && e.portee > 0 && !r.limites ? ligne('Débordement hors du terrain', r.debordement > 0.05 ? fmt(r.debordement, 1) + ' m' : 'aucun') : '') +
         (mode !== 'goutte' && e.portee > 0 ? ligne('Écartement / diamètre arrosé', Math.round(r.recouvrementArroseur * 100) + ' % × ' + Math.round(r.recouvrementRampe * 100) + ' %') : '') +
         ligne('Besoin brut', fmt(r.besoinBrut, 1) + ' mm/j') +
         ligne('Durée par poste', duree(r.dureePoste)) +
