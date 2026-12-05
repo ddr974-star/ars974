@@ -54,12 +54,12 @@
         { cle: 'longueur', label: 'Longueur (sens des rampes)', min: 5, max: g || mi ? 300 : 600, pas: 1, unite: 'm' },
         { cle: 'largeur', label: 'Largeur (sens de la conduite mère)', min: 2, max: g || mi ? 300 : 600, pas: 1, unite: 'm' },
         { cle: 'ecartArroseur', label: g ? 'Écartement des goutteurs sur la ligne' : 'Écartement sur la rampe', min: g ? 0.1 : mi ? 1 : 3, max: g ? 2 : mi ? 12 : 30, pas: g ? 0.05 : 0.5, unite: 'm' },
-        { cle: 'ecartRampe', label: g ? 'Écartement entre lignes' : 'Écartement entre rampes', min: g ? 0.3 : mi ? 1 : 3, max: g ? 6 : mi ? 12 : 30, pas: g ? 0.05 : 0.5, unite: 'm' },
+        { cle: 'ecartRampe', label: g ? 'Écartement entre lignes' : 'Écartement entre rampes', min: g ? 0.3 : mi ? 1 : 3, max: g ? 6 : mi ? 12 : 30, pas: g ? 0.05 : 0.5, unite: 'm' }
+      ].concat(g ? [] : [{ cle: 'quinconce', type: 'bool', label: 'Disposition en quinconce (une rampe sur deux décalée)' }]).concat([
         { cle: 'postes', label: 'Nombre de postes', min: 1, max: 30, pas: 1, unite: '', note: 'Secteurs arrosés l\'un après l\'autre.' },
         { cle: 'alimentationMilieu', type: 'bool', label: 'Rampes alimentées au milieu' }
-      ].concat(g ? [] : [{ cle: 'limites', type: 'bool', label: 'Arroser jusqu\'aux limites sans déborder (arroseurs en secteur sur les bords)' },
-        { cle: 'sansSecteur', type: 'bool', label: 'Arroseurs sans secteur : supprimer les rampes de bord', siLimites: true },
-        { cle: 'quinconce', type: 'bool', label: 'Disposition en quinconce (une rampe sur deux décalée)', siPasLimites: true }]);
+      ]).concat(g ? [] : [{ cle: 'limites', type: 'bool', label: 'Arroser jusqu\'aux limites sans déborder (arroseurs en secteur sur les bords)' },
+        { cle: 'sansSecteur', type: 'bool', label: 'Arroseurs sans secteur : supprimer les rampes de bord', siLimites: true }]);
     },
     borne: [
       { cle: 'borneDebit', label: 'Débit disponible à la borne', min: 0.5, max: 120, pas: 0.5, unite: 'm³/h' },
@@ -188,6 +188,9 @@
     var c = bloc.querySelector('input');
     c.addEventListener('change', function () {
       v()[def.cle] = c.checked;
+      // Quinconce et limites ne vont pas ensemble : cocher l'un décoche l'autre
+      if (def.cle === 'quinconce' && c.checked) { v().limites = false; v().sansSecteur = false; }
+      if (def.cle === 'limites' && c.checked) v().quinconce = false;
       if (def.cle === 'autoregulant' && c.checked) v().pressionArroseur = Math.round((v().pMin + 0.5) * 10) / 10;
       majTout();
     });
