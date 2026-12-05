@@ -12,7 +12,9 @@ Ouvrir `dimensionnement/index.html`. Sur iPhone ou Android, « Ajouter à l'écr
 - **Arrosage** : pluviométrie, recouvrement, durée par poste et par jour.
 - **Plan d'implantation** : dessin à l'échelle de la parcelle avec rampes, arroseurs, portées, postes en couleur, conduite mère et borne.
 - **Arroser jusqu'aux limites** : option qui pose les arroseurs sur les bords, en secteur (90° aux coins, 180° sur les côtés), pour que l'eau ne sorte pas du terrain. Sans l'option, l'outil indique de combien l'eau déborde.
-- **Rubriques repliables** : chaque carte s'ouvre et se ferme d'un toucher sur son titre, avec un résumé quand elle est fermée ; boutons « Tout replier » et « Tout déplier ».
+- **Arroseurs sans secteur** (avec les limites) : supprime les rampes de bord et les arroseurs en bout de rampe, tous en plein cercle ; indique le débordement ou la bande sèche le long des bords.
+- **Quinconce** (sans les limites) : une rampe sur deux décalée d'un demi-écartement, avec un arroseur de moins ; conseil d'écartement en triangle équilatéral (0,87 × écartement sur la rampe).
+- **Rubriques repliables** : chaque carte, de couleur différente, s'ouvre et se ferme d'un toucher sur son titre, avec un résumé quand elle est fermée ; les résultats sont découpés en sous-rubriques (Débit, Pression, Tuyau mère, Rampe, Arrosage) ; boutons « Tout replier » et « Tout déplier ».
 
 ## Données des arroseurs
 - Goutteurs : lus dans `boutique/produits.js` (le catalogue de la boutique), plus des tubes à goutteurs intégrés.

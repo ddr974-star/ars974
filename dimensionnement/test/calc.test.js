@@ -222,3 +222,15 @@ test('limites sans secteur : rampes de bord supprimées', () => {
   assert.ok(Math.abs(sans.positionsY[0] - sans.ecartReelRampe) < 1e-9);
   assert.ok(sans.debordement > 0);
 });
+
+test('quinconce : rampes impaires décalées, un arroseur de moins', () => {
+  const base = { mode: 'aspersion', longueur: 96, largeur: 60, ecartArroseur: 12, ecartRampe: 12, debitArroseur: 1000, pressionArroseur: 3, portee: 13, postes: 1, distanceBorne: 0, denivele: 0, borneDebit: 0, bornePression: 0, besoinJour: 5, efficience: 80 };
+  const carre = Dim.dimensionner(base);
+  const q = Dim.dimensionner(Object.assign({}, base, { quinconce: true }));
+  assert.equal(q.quinconce, true);
+  assert.equal(q.nbArroseurs, carre.nbArroseurs - Math.floor(carre.nbRampes / 2));
+  assert.equal(q.positionsXDecale.length, q.arroseursParRampe - 1);
+  assert.ok(Math.abs(q.positionsXDecale[0] - q.positionsX[0] - 6) < 1e-9);
+  const plan = require('../plan.js').dessinerPlan(Object.assign({ mode: 'aspersion' }, base, { quinconce: true }), q, 'aspersion', {});
+  assert.ok(plan.note.includes('quinconce'));
+});

@@ -144,7 +144,12 @@
         plein: Math.max(0, nX - 2) * Math.max(0, nY - 2)
       };
     }
-    r.nbArroseurs = r.nbRampes * r.arroseursParRampe;
+    // Quinconce : une rampe sur deux décalée d'un demi-écartement, avec un arroseur de moins
+    var quinconce = !!e.quinconce && !limites && e.mode !== 'goutte' && r.arroseursParRampe >= 2 && r.nbRampes >= 2;
+    r.quinconce = quinconce;
+    r.positionsXDecale = quinconce ? r.positionsX.slice(0, -1).map(function (x) { return x + ea / 2; }) : r.positionsX;
+    var rampesDecalees = quinconce ? Math.floor(r.nbRampes / 2) : 0;
+    r.nbArroseurs = r.nbRampes * r.arroseursParRampe - rampesDecalees;
     r.debitTotal = r.nbArroseurs * qa / 1000;         // m³/h, si tout arrosait en même temps
     r.pluviometrie = qa / (ea * el);                  // mm/h (L/h par m²)
 
@@ -273,6 +278,11 @@
       var diam = 2 * e.portee;
       r.recouvrementArroseur = ea / diam;
       r.recouvrementRampe = el / diam;
+      if (quinconce) {
+        r.alertes.push({ niveau: 'info', texte: 'Quinconce : une rampe sur deux est décalée de ' + fmt(ea / 2, 2) + ' m et porte un arroseur de moins. Pour un triangle équilatéral, écartez les rampes de ' + fmt(0.866 * ea, 1) + ' m (0,87 × l\'écartement sur la rampe).' });
+      } else if (!limites) {
+        r.alertes.push({ niveau: 'info', texte: 'Astuce : la disposition en quinconce (une rampe sur deux décalée) répartit l\'eau plus régulièrement, surtout avec du vent. Cochez « Disposition en quinconce » dans la rubrique Parcelle.' });
+      }
       if (!limites) {
         // Débordement : distance dont l'eau dépasse les limites du terrain
         r.debordement = Math.max(0, e.portee - Math.min(ea, el) / 2);

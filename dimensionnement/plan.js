@@ -33,6 +33,8 @@
 
     var nR = r.nbRampes, nA = r.arroseursParRampe, parPoste = r.rampesParPoste;
     var PX = r.positionsX, PY = r.positionsY;
+    // En quinconce, les rampes impaires portent les positions décalées
+    function rangee(a) { return r.quinconce && a % 2 === 1 ? r.positionsXDecale : PX; }
     ea = r.ecartReelArroseur || ea; el = r.ecartReelRampe || el;
     var milieu = !!e.alimentationMilieu;
     var xMere = milieu ? L / 2 : 0;
@@ -58,7 +60,9 @@
       var R = e.portee * s;
       o.push('<g clip-path="url(#clip-vue)" fill="#1F6FA3" fill-opacity="0.08" stroke="#1F6FA3" stroke-opacity="0.35" stroke-width="1">');
       for (var a = 0; a < nR; a++) for (var b = 0; b < nA; b++) {
-        var cx = X(PX[b]), cy = Y(PY[a]);
+        var PXa = rangee(a);
+        if (b >= PXa.length) continue;
+        var cx = X(PXa[b]), cy = Y(PY[a]);
         if (!r.limites || r.sansSecteur) { o.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + R.toFixed(1) + '"/>'); continue; }
         // Secteur tourné vers l'intérieur : bornes d'angle selon le bord
         var gauche = b === 0, droite = b === nA - 1, haut = a === 0, bas = a === nR - 1;
@@ -83,8 +87,8 @@
       o.push('<line x1="' + X(milieu ? 0 : xMere) + '" y1="' + y + '" x2="' + xFin + '" y2="' + y + '" stroke="' + col + '" stroke-width="' + (mode === 'goutte' ? 1.5 : 2.5) + '"/>');
       if (points) {
         o.push('<g fill="' + col + '">');
-        for (var j = 0; j < nA; j++) {
-          o.push('<circle cx="' + X(PX[j]).toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + rayon.toFixed(1) + '"/>');
+        for (var j = 0; j < rangee(i).length; j++) {
+          o.push('<circle cx="' + X(rangee(i)[j]).toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + rayon.toFixed(1) + '"/>');
         }
         o.push('</g>');
       }
@@ -129,6 +133,7 @@
     o.push('</svg>');
 
     var note = [];
+    if (r.quinconce) note.push('En quinconce : une rampe sur deux est décalée d\'un demi-écartement et porte un arroseur de moins.');
     if (r.sansSecteur) note.push('Arroseurs sans secteur : rampes de bord et arroseurs en bout de rampe supprimés, tous en plein cercle.');
     else if (r.limites) note.push('Arroseurs posés sur les limites, en secteur tourné vers l\'intérieur : l\'eau reste dans le terrain. Écartement réel ' + f(ea, 2) + ' × ' + f(el, 2) + ' m.');
     else {
