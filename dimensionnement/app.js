@@ -294,6 +294,7 @@
 
     afficherResultats(r, e, mode);
     afficherPlan(r, e, mode);
+    afficherResumes(r, e, mode);
     sauver();
   }
 
@@ -302,6 +303,67 @@
     var p = window.Plan.dessinerPlan(e, r, mode, { portees: document.getElementById('voir-portees').checked });
     document.getElementById('plan').innerHTML = p.svg;
     document.getElementById('plan-note').textContent = p.note;
+  }
+
+  // ---------- Rubriques repliables ----------
+  var CLE_RUBRIQUES = 'dimensionnement-rubriques';
+  var fermees = {};
+  try { fermees = JSON.parse(localStorage.getItem(CLE_RUBRIQUES)) || {}; } catch (err) { fermees = {}; }
+  function preparerRubrique(c) {
+    var h = c.querySelector(':scope > h2');
+    if (!h) return;
+    h.setAttribute('role', 'button');
+    h.setAttribute('tabindex', '0');
+    if (!h.querySelector('.resume')) { var sp = document.createElement('span'); sp.className = 'resume'; h.appendChild(sp); }
+    c.classList.toggle('ferme', !!fermees[c.id]);
+    h.setAttribute('aria-expanded', fermees[c.id] ? 'false' : 'true');
+  }
+  function basculer(c, ferme) {
+    c.classList.toggle('ferme', ferme);
+    fermees[c.id] = ferme;
+    var h = c.querySelector(':scope > h2');
+    if (h) h.setAttribute('aria-expanded', ferme ? 'false' : 'true');
+    try { localStorage.setItem(CLE_RUBRIQUES, JSON.stringify(fermees)); } catch (err) { /* stockage indisponible */ }
+  }
+  document.addEventListener('click', function (ev) {
+    var h = ev.target.closest('.carte > h2');
+    if (!h) return;
+    var c = h.parentElement;
+    basculer(c, !c.classList.contains('ferme'));
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    var h = ev.target.closest && ev.target.closest('.carte > h2');
+    if (!h) return;
+    ev.preventDefault();
+    basculer(h.parentElement, !h.parentElement.classList.contains('ferme'));
+  });
+  // La barre du bas ouvre les résultats s'ils sont repliés
+  document.querySelectorAll('.synthese a').forEach(function (a) {
+    a.addEventListener('click', function () { var c = document.getElementById('resultats'); if (c.classList.contains('ferme')) basculer(c, false); });
+  });
+  document.getElementById('tout-replier').addEventListener('click', function () {
+    document.querySelectorAll('.carte[id]').forEach(function (c) { basculer(c, true); });
+  });
+  document.getElementById('tout-deplier').addEventListener('click', function () {
+    document.querySelectorAll('.carte[id]').forEach(function (c) { basculer(c, false); });
+  });
+
+  function afficherResumes(r, e, mode) {
+    var a = arroseurParId(mode, e.arroseur);
+    var textes = {
+      'carte-arroseur': a.nom.replace(/^NaanDanJain /, '') + ' · ' + fmt(e.debitArroseur, mode === 'goutte' ? 1 : 0) + ' L/h à ' + fmt(e.pressionArroseur, 1) + ' bar',
+      'carte-parcelle': fmt(e.longueur, 0) + ' × ' + fmt(e.largeur, 0) + ' m · ' + fmt(r.ecartReelArroseur, 2) + ' × ' + fmt(r.ecartReelRampe, 2) + ' m · ' + r.postes + ' poste' + (r.postes > 1 ? 's' : ''),
+      'carte-borne': fmt(e.borneDebit, 1) + ' m³/h · ' + fmt(e.bornePression, 1) + ' bar · ' + fmt(e.distanceBorne, 0) + ' m · dénivelé ' + fmt(e.denivele, 1) + ' m',
+      'carte-tuyaux': 'Mère Ø' + r.tubeMere.de + ' · rampe Ø' + r.tubeRampe.de,
+      'carte-plan': r.nbArroseurs.toLocaleString('fr-FR') + ' ' + (mode === 'goutte' ? 'goutteurs' : 'arroseurs') + (r.limites ? ' · en limite' : ''),
+      'resultats': fmt(r.debitBorne, 1) + ' m³/h · ' + fmt(r.pressionBorne, 2) + ' bar · Ø' + r.tubeMere.de
+    };
+    document.querySelectorAll('.carte[id]').forEach(function (c) {
+      preparerRubrique(c);
+      var sp = c.querySelector(':scope > h2 .resume');
+      if (sp) sp.textContent = textes[c.id] || '';
+    });
   }
 
   function ligne(t, val) { return '<tr><td>' + t + '</td><td>' + val + '</td></tr>'; }
@@ -349,7 +411,7 @@
     }
 
     var html =
-      '<h2>Résultats</h2>' +
+      '<h2>Résultats<span class="resume"></span></h2>' +
       '<div class="kpis">' +
         '<div class="kpi fort" id="res-debit"><div class="t">Débit demandé à la borne</div><div class="v">' + fmt(r.debitBorne, 2) + ' <small>m³/h</small></div>' + (e.borneDebit > 0 ? '<div class="t">dispo : ' + fmt(e.borneDebit, 1) + ' m³/h</div>' : '') + '</div>' +
         '<div class="kpi fort" id="res-pression"><div class="t">Pression demandée à la borne</div><div class="v">' + fmt(r.pressionBorne, 2) + ' <small>bar</small></div>' + (e.bornePression > 0 ? '<div class="t">dispo : ' + fmt(e.bornePression, 1) + ' bar</div>' : '') + '</div>' +
