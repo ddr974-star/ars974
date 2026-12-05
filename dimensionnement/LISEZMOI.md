@@ -16,6 +16,7 @@ Ouvrir `dimensionnement/index.html`. Sur iPhone ou Android, « Ajouter à l'écr
 ## Données des arroseurs
 - Goutteurs : lus dans `boutique/produits.js` (le catalogue de la boutique), plus des tubes à goutteurs intégrés.
 - Asperseurs NaanDanJain (19 modèles, 95 buses) : tableaux pression / débit / diamètre mouillé du catalogue « Aspersion » 01/2019, dans `naandanjain.js`. Le débit et la portée suivent la pression par interpolation dans le tableau.
+- Micro-aspersion : Hadar 7110 inversé (8 buses, débit et diamètre à 2 bar du catalogue France Arrosage 2026, p. 157, autres pressions en √P), 501-U et 501/502 angle bas (tableaux NaanDanJain).
 - Autres asperseurs et micro-asperseurs : valeurs indicatives dans `arroseurs.js`, à vérifier sur la fiche du fabricant.
 
 ## Méthode

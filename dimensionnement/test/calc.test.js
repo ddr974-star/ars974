@@ -200,3 +200,14 @@ test('arrosage jusqu\'aux limites : arroseurs en bordure, pas de débordement', 
   var p = Plan.dessinerPlan(avec({ limites: true }), r, 'aspersion', { portees: true });
   assert.strictEqual((p.svg.match(/<path d="M[^"]* A/g) || []).length, 4 + 22);
 });
+
+test('micro-aspersion : Hadar 7110 et 501-U', function () {
+  global.window = {};
+  require(path.join(__dirname, '..', '..', 'boutique', 'produits.js'));
+  var c = A.catalogueArroseurs(global.window.CATALOGUE, require('../naandanjain.js'));
+  var h = c.micro.filter(function (a) { return a.id === 'hadar-7110-1-4-mm'; })[0];
+  assert.strictEqual(h.debit, 103);
+  assert.strictEqual(h.portee, 5);
+  assert.strictEqual(Math.round(A.interpolerTable(h.table, 2).debit), 103);
+  assert.ok(c.micro.some(function (a) { return /501-U/.test(a.nom); }));
+});

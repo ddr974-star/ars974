@@ -14,7 +14,7 @@
       diametreMere: -1, diametreRampe: -1
     },
     micro: {
-      arroseur: 'micro-90', longueur: 60, largeur: 40, ecartArroseur: 5, ecartRampe: 5, postes: 2,
+      arroseur: 'hadar-7110-1-4-mm', longueur: 60, largeur: 40, ecartArroseur: 5, ecartRampe: 5, postes: 2,
       alimentationMilieu: false, limites: false, distanceBorne: 30, denivele: 2, borneDebit: 10, bornePression: 3,
       pertesSingulieres: 10, pertesEquipement: 0.3, hauteurCanne: 0.5, besoinJour: 5, efficience: 85,
       diametreMere: -1, diametreRampe: -1
@@ -36,7 +36,7 @@
         { cle: 'portee', label: 'Portée (rayon arrosé)', min: 3, max: 35, pas: 0.5, unite: 'm' }
       ],
       micro: [
-        { cle: 'debitArroseur', label: 'Débit du micro-asperseur', min: 10, max: 300, pas: 1, unite: 'L/h' },
+        { cle: 'debitArroseur', label: 'Débit du micro-asperseur', min: 10, max: 400, pas: 1, unite: 'L/h' },
         { cle: 'pressionArroseur', label: 'Pression de fonctionnement', min: 0.5, max: 4, pas: 0.1, unite: 'bar', note: 'Le débit suit la pression (q ∝ √P).' },
         { cle: 'portee', label: 'Portée (rayon arrosé)', min: 1, max: 10, pas: 0.5, unite: 'm' }
       ],

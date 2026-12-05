@@ -39,6 +39,26 @@
     { id: 'micro-250', nom: 'Micro-asperseur 250 L/h', debit: 250, pression: 2, portee: 6, ecart: 7, source: 'Valeur indicative' }
   ];
 
+  /* Hadar 7110 inversé (tête en bas), NaanDanJain : débit et diamètre mouillé à 2 bar,
+     catalogue France Arrosage 2026 (p. 157). Plage de service 1,5 à 3 bar.
+     Les autres pressions sont calculées en √P, diamètre gardé constant. */
+  function hadar(buse, q2, d2, note) {
+    var t = [1.5, 2, 2.5, 3].map(function (p) { return [p, Math.round(q2 * Math.sqrt(p / 2)), d2]; });
+    return { id: 'hadar-7110-' + buse.replace(/[^0-9a-z]+/gi, '-').toLowerCase(), nom: 'Hadar 7110 inversé · buse ' + buse, groupe: 'NaanDanJain Hadar 7110 (micro)',
+      debit: q2, pression: 2, portee: d2 / 2, ecart: Math.round(d2 * 0.5 * 2) / 2, table: t,
+      source: 'Catalogue France Arrosage 2026, p. 157 · ' + q2 + ' L/h et Ø ' + String(d2).replace('.', ',') + ' m à 2 bar' + (note || '') + ' · autres pressions calculées en √P' };
+  }
+  var HADAR = [
+    hadar('0,8 mm Noire', 33, 8.4, ' (diamètre non précisé : minimum de la gamme)'),
+    hadar('1,1 mm Rouge', 61, 8.4, ' (diamètre non précisé : minimum de la gamme)'),
+    hadar('1,3 mm Verte', 87, 9.5),
+    hadar('1,4 mm', 103, 10.0),
+    hadar('1,6 mm Jaune', 128, 10.2),
+    hadar('1,8 mm', 166, 10.6),
+    hadar('2,0 mm Blanche', 199, 11.0),
+    hadar('2,3 mm Marron', 265, 11.0)
+  ];
+
   var GAINES = [
     { id: 'gaine-16-2-33', nom: 'Tube à goutteurs intégrés Ø16 · 2 L/h tous les 33 cm', debit: 2, pression: 1, ecart: 0.33, autoregulant: false, source: 'Valeur indicative' },
     { id: 'gaine-16-2-50', nom: 'Tube à goutteurs intégrés Ø16 · 2 L/h tous les 50 cm', debit: 2, pression: 1, ecart: 0.5, autoregulant: false, source: 'Valeur indicative' },
@@ -118,7 +138,7 @@
   function catalogueArroseurs(catalogue, naandanjain) {
     return {
       aspersion: asperseursNaanDanJain(naandanjain).concat(ASPERSION),
-      micro: MICRO,
+      micro: HADAR.concat(asperseursNaanDanJain((naandanjain || []).filter(function (m) { return /^501/.test(m.modele); }))).concat(MICRO),
       goutte: goutteursBoutique(catalogue).concat(GAINES)
     };
   }
