@@ -39,13 +39,13 @@
     { id: 'micro-250', nom: 'Micro-asperseur 250 L/h', debit: 250, pression: 2, portee: 6, ecart: 7, source: 'Valeur indicative' }
   ];
 
-  /* Hadar 7110 inversé (tête en bas), NaanDanJain : débits à 2 bar et couleurs de la fiche technique
+  /* Hadar 7110 NaanDanJain (micro-asperseur modulaire : buse + insert) : débits à 2 bar et couleurs de la fiche technique
      NaanDanJain (11 buses), diamètres mouillés du catalogue France Arrosage 2026 (p. 157).
      Plage de service 1,5 à 3 bar ; filtration 130 µ jusqu'à 1,2 mm, 200 µ à partir de 1,3 mm.
      Les autres pressions sont calculées en √P, diamètre gardé constant. */
   function hadar(buse, q2, d2, note) {
     var t = [1.5, 2, 2.5, 3].map(function (p) { return [p, Math.round(q2 * Math.sqrt(p / 2)), d2]; });
-    return { id: 'hadar-7110-' + buse.split(' mm')[0].replace(',', '-') + '-mm', nom: 'Hadar 7110 inversé · buse ' + buse, groupe: 'NaanDanJain Hadar 7110 (micro)',
+    return { id: 'hadar-7110-' + buse.split(' mm')[0].replace(',', '-') + '-mm', nom: 'Hadar 7110 · buse ' + buse, groupe: 'NaanDanJain Hadar 7110 (micro)',
       debit: q2, pression: 2, portee: d2 / 2, ecart: Math.round(d2 * 0.5 * 2) / 2, table: t,
       source: 'Fiche NaanDanJain et catalogue France Arrosage 2026, p. 157 · filtration ' + (parseFloat(buse.replace(',', '.')) <= 1.2 ? '130' : '200') + ' µ · ' + q2 + ' L/h et Ø ' + String(d2).replace('.', ',') + ' m à 2 bar' + (note || '') + ' · autres pressions calculées en √P' };
   }
