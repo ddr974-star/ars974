@@ -321,19 +321,19 @@
   function basculer(c, ferme) {
     c.classList.toggle('ferme', ferme);
     fermees[c.id] = ferme;
-    var h = c.querySelector(':scope > h2');
+    var h = c.querySelector(':scope > h2, :scope > h3');
     if (h) h.setAttribute('aria-expanded', ferme ? 'false' : 'true');
     try { localStorage.setItem(CLE_RUBRIQUES, JSON.stringify(fermees)); } catch (err) { /* stockage indisponible */ }
   }
   document.addEventListener('click', function (ev) {
-    var h = ev.target.closest('.carte > h2');
+    var h = ev.target.closest('.carte > h2, .sous > h3');
     if (!h) return;
     var c = h.parentElement;
     basculer(c, !c.classList.contains('ferme'));
   });
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
-    var h = ev.target.closest && ev.target.closest('.carte > h2');
+    var h = ev.target.closest && ev.target.closest('.carte > h2, .sous > h3');
     if (!h) return;
     ev.preventDefault();
     basculer(h.parentElement, !h.parentElement.classList.contains('ferme'));
@@ -343,10 +343,10 @@
     a.addEventListener('click', function () { var c = document.getElementById('resultats'); if (c.classList.contains('ferme')) basculer(c, false); });
   });
   document.getElementById('tout-replier').addEventListener('click', function () {
-    document.querySelectorAll('.carte[id]').forEach(function (c) { basculer(c, true); });
+    document.querySelectorAll('.carte[id], .sous[id]').forEach(function (c) { basculer(c, true); });
   });
   document.getElementById('tout-deplier').addEventListener('click', function () {
-    document.querySelectorAll('.carte[id]').forEach(function (c) { basculer(c, false); });
+    document.querySelectorAll('.carte[id], .sous[id]').forEach(function (c) { basculer(c, false); });
   });
 
   function afficherResumes(r, e, mode) {
@@ -420,7 +420,7 @@
       '</div>' +
       '<div class="alertes">' + alertes + '</div>' +
 
-      '<h3>Débit</h3><table>' +
+      sous('debit', 'Débit', r.nbArroseurs.toLocaleString('fr-FR') + ' ' + unArroseur + ' · ' + fmt(r.debitTotal, 2) + ' m³/h · ' + r.postes + ' poste' + (r.postes > 1 ? 's' : '') + ' de ' + fmt(r.debitPoste, 2) + ' m³/h', !okDebit) + '<table>' +
         ligne('Surface', fmt(r.surface, 0) + ' m²') +
         ligne('Rampes / lignes', r.nbRampes + ' × ' + r.arroseursParRampe + ' ' + unArroseur) +
         ligne('Nombre de ' + unArroseur, r.nbArroseurs.toLocaleString('fr-FR')) +
@@ -429,25 +429,25 @@
         ligne('Postes', r.postes + ' poste' + (r.postes > 1 ? 's' : '') + ' de ' + r.rampesParPoste + ' rampe' + (r.rampesParPoste > 1 ? 's' : '')) +
         ligne('Débit par poste = débit demandé à la borne', fmt(r.debitPoste, 2) + ' m³/h' + (okDebit ? '' : ' ⚠')) +
         (e.borneDebit > 0 ? ligne('Postes minimum pour la borne', String(Math.min(r.postesMini, r.nbRampes))) : '') +
-      '</table>' +
+      '</table></div></div>' +
 
-      '<h3>Pression nécessaire à la borne</h3>' +
+      sous('pression', 'Pression nécessaire à la borne', fmt(r.pressionBorne, 2) + ' bar' + (e.bornePression > 0 ? ' pour ' + fmt(e.bornePression, 1) + ' bar dispo' : ''), !okPression) +
       '<div class="barre">' + barre + '</div><div class="legende">' + legende + '</div>' +
       '<table>' + tablePression +
         '<tr class="total"><td>Pression demandée à la borne</td><td>' + fmt(r.pressionBorne, 2) + ' bar' + (okPression ? '' : ' ⚠') + '</td></tr>' +
         (e.bornePression > 0 ? ligne('Pression disponible', fmt(e.bornePression, 1) + ' bar') : '') +
-      '</table>' +
+      '</table></div></div>' +
 
-      '<h3>Tuyau mère</h3><table>' +
+      sous('mere', 'Tuyau mère', 'Ø' + r.tubeMere.de + ' · ' + fmt(r.longueurMere, 0) + ' m · ' + fmt(r.vitesseMere, 2) + ' m/s · perte ' + fmt(r.perteMere, 2) + ' bar', !okMere) + '<table>' +
         ligne('Tube', r.tubeMere.nom + (r.mereAuto ? ' (auto)' : '')) +
         ligne('Longueur', fmt(r.longueurMere, 0) + ' m (' + fmt(e.distanceBorne, 0) + ' m + ' + fmt(e.largeur, 0) + ' m)') +
         ligne('Débit transporté', fmt(r.debitPoste, 2) + ' m³/h') +
         ligne('Vitesse', fmt(r.vitesseMere, 2) + ' m/s' + (okMere ? '' : ' ⚠')) +
         ligne('Perte de charge (poste le plus loin)', fmt(r.perteMere, 2) + ' bar') +
       '</table>' +
-      '<table style="margin-top:8px"><tr><th>Diamètre</th><th>Vitesse</th><th>Perte</th></tr>' + candidats + '</table>' +
+      '<table style="margin-top:8px"><tr><th>Diamètre</th><th>Vitesse</th><th>Perte</th></tr>' + candidats + '</table></div></div>' +
 
-      '<h3>Rampe</h3><table>' +
+      sous('rampe', 'Rampe', 'Ø' + r.tubeRampe.de + ' · ' + fmt(r.vitesseRampe, 2) + ' m/s · perte ' + fmt(r.perteRampe, 2) + ' bar', r.vitesseRampe > 2 || r.maxArroseursRampe < (e.alimentationMilieu ? Math.ceil(r.arroseursParRampe / 2) : r.arroseursParRampe)) + '<table>' +
         ligne('Tube', r.tubeRampe.nom + (r.rampeAuto ? ' (auto)' : '')) +
         ligne('Longueur alimentée', fmt(r.longueurRampe, 0) + ' m' + (e.alimentationMilieu ? ' × 2 (au milieu)' : '')) +
         ligne('Débit en entrée de rampe', fmt(r.debitRampe * 1000, 0) + ' L/h') +
@@ -455,9 +455,9 @@
         ligne('Arroseurs maxi sur ce tube', r.maxArroseursRampe + (e.alimentationMilieu ? ' par côté' : '') + ' (il en faut ' + (e.alimentationMilieu ? Math.ceil(r.arroseursParRampe / 2) : r.arroseursParRampe) + ')' + (r.maxArroseursRampe < (e.alimentationMilieu ? Math.ceil(r.arroseursParRampe / 2) : r.arroseursParRampe) ? ' ⚠' : '')) +
         ligne('Perte de charge', fmt(r.perteRampe, 2) + ' bar (admis ' + fmt(r.perteAdmiseRampe, 2) + ')') +
         ligne('Pression en entrée de rampe', fmt(r.pressionEntreeRampe, 2) + ' bar') +
-      '</table>' +
+      '</table></div></div>' +
 
-      '<h3>Arrosage</h3><table>' +
+      sous('arrosage', 'Arrosage', fmt(r.pluviometrie, 1) + ' mm/h · ' + duree(r.dureePoste) + ' par poste · ' + fmt(r.volumeJour, 1) + ' m³/j', false) + '<table>' +
         ligne('Pluviométrie', fmt(r.pluviometrie, 1) + ' mm/h') +
         (r.limites ? ligne('Écartement réel (posé en limite)', fmt(r.ecartReelArroseur, 2) + ' × ' + fmt(r.ecartReelRampe, 2) + ' m') : '') +
         (mode !== 'goutte' && e.portee > 0 && !r.limites ? ligne('Débordement hors du terrain', r.debordement > 0.05 ? fmt(r.debordement, 1) + ' m' : 'aucun') : '') +
@@ -466,7 +466,7 @@
         ligne('Durée par poste', duree(r.dureePoste)) +
         ligne('Durée totale par jour', duree(r.dureeTotale)) +
         ligne('Volume par jour', fmt(r.volumeJour, 1) + ' m³') +
-      '</table>';
+      '</table></div></div>';
 
     document.getElementById('resultats').innerHTML = html;
 
@@ -478,6 +478,14 @@
     sp.className = 'v ' + (okPression ? 'bon' : 'mauvais');
     sm.className = 'v ' + (okMere ? 'bon' : 'mauvais');
     dernierResultat = { r: r, e: e, mode: mode };
+  }
+
+  // Sous-rubrique repliable des résultats (fermée par défaut)
+  function sous(id, titre, res, alerte) {
+    var ferme = fermees['sous-' + id] !== false;
+    return '<div class="sous sous-' + id + (ferme ? ' ferme' : '') + '" id="sous-' + id + '">' +
+      '<h3 role="button" tabindex="0" aria-expanded="' + (ferme ? 'false' : 'true') + '">' + titre + (alerte ? ' <span class="pastille">⚠</span>' : '') +
+      '<span class="sres">' + res + '</span></h3><div class="corps">';
   }
 
   function duree(h) {

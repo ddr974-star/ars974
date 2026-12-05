@@ -214,6 +214,22 @@ tr.trop td { color: var(--muted); }
 .plan { margin: 8px -8px 0; overflow-x: auto; }
 .plan svg { display: block; width: 100%; height: auto; min-width: 300px; }
 
+
+/* Sous-rubriques des résultats */
+.sous { --sc: #2F6B3A; --sc-soft: #EEF5EB; margin-top: 10px; border: 1px solid var(--line); border-left: 5px solid var(--sc); border-radius: 10px; background: var(--surface); }
+.sous-debit    { --sc: #1F6FA3; --sc-soft: #EAF3FA; }
+.sous-pression { --sc: #6B3FA0; --sc-soft: #F2ECF9; }
+.sous-mere     { --sc: #B4441B; --sc-soft: #FBEDE7; }
+.sous-rampe    { --sc: #8A5A1E; --sc-soft: #F7EFE3; }
+.sous-arrosage { --sc: #0F7A73; --sc-soft: #E5F5F3; }
+.sous > h3 { margin: 0; padding: 10px 36px 10px 12px; position: relative; cursor: pointer; color: var(--sc); background: var(--sc-soft); border-radius: 0 9px 9px 0; min-height: 44px; -webkit-tap-highlight-color: transparent; user-select: none; }
+.sous > h3::after { content: ""; position: absolute; right: 14px; top: 16px; width: 8px; height: 8px; border-right: 2px solid var(--sc); border-bottom: 2px solid var(--sc); transform: rotate(45deg); transition: transform .15s; }
+.sous.ferme > h3::after { transform: rotate(-45deg); }
+.sous > h3 .sres { display: block; font: 500 13px/1.3 var(--body); color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+.sous > h3 .pastille { color: var(--bad); }
+.sous > .corps { padding: 4px 12px 10px; }
+.sous.ferme > .corps { display: none; }
+.sous > h3:focus-visible { outline: 2px solid var(--sc); outline-offset: 2px; }
 /* Une couleur par rubrique */
 #carte-arroseur { --accent: #1F6FA3; --accent-soft: #DCEBF5; }
 #carte-parcelle { --accent: #8A5A1E; --accent-soft: #F3E6D3; }
