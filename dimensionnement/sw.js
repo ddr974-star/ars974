@@ -1,6 +1,6 @@
 /* Mise en cache pour utiliser l'application sans réseau sur la parcelle. */
-var CACHE = 'dimensionnement-v2';
-var FICHIERS = ['./', 'index.html', 'calc.js', 'arroseurs.js', 'plan.js', 'app.js', 'icone.svg', 'icone-192.png', 'manifest.webmanifest', '../boutique/produits.js'];
+var CACHE = 'dimensionnement-v3';
+var FICHIERS = ['./', 'index.html', 'calc.js', 'naandanjain.js', 'arroseurs.js', 'plan.js', 'app.js', 'icone.svg', 'icone-192.png', 'manifest.webmanifest', '../boutique/produits.js'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FICHIERS); }).then(function () { return self.skipWaiting(); }));

@@ -81,15 +81,49 @@
     return liste;
   }
 
-  function catalogueArroseurs(catalogue) {
+  /* Interpolation dans un tableau [[P, Q, D], ...] trié par pression.
+     Hors du tableau : débit en √P depuis la ligne la plus proche, portée gardée. */
+  function interpolerTable(table, p) {
+    var t = table, n = t.length;
+    if (p <= t[0][0]) return { debit: t[0][1] * Math.sqrt(Math.max(p, 0) / t[0][0]), d: t[0][2], hors: p < t[0][0] - 1e-9 };
+    if (p >= t[n - 1][0]) return { debit: t[n - 1][1] * Math.sqrt(p / t[n - 1][0]), d: t[n - 1][2], hors: p > t[n - 1][0] + 1e-9 };
+    for (var i = 0; i < n - 1; i++) {
+      if (p >= t[i][0] && p <= t[i + 1][0]) {
+        var k = (p - t[i][0]) / (t[i + 1][0] - t[i][0]);
+        return { debit: t[i][1] + k * (t[i + 1][1] - t[i][1]), d: t[i][2] + k * (t[i + 1][2] - t[i][2]), hors: false };
+      }
+    }
+  }
+
+  /* Asperseurs NaanDanJain : une entrée par buse, réglée par défaut sur la ligne la plus proche de 3 bar. */
+  function asperseursNaanDanJain(liste) {
+    var res = [];
+    (liste || []).forEach(function (m) {
+      m.buses.forEach(function (b) {
+        var ref = b.table.reduce(function (a, r) { return Math.abs(r[0] - 3) < Math.abs(a[0] - 3) ? r : a; });
+        var ecart = Math.round(ref[2] * 0.5 * 2) / 2; // écartement de départ : 50 % du diamètre mouillé
+        res.push({
+          id: 'ndj-' + (m.modele + '-' + b.buse).toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+          nom: 'NaanDanJain ' + m.modele + ' · buse ' + b.buse,
+          groupe: 'NaanDanJain ' + m.modele,
+          debit: ref[1], pression: ref[0], portee: ref[2] / 2, ecart: ecart,
+          table: b.table,
+          source: 'Catalogue NaanDanJain 01/2019, p. ' + m.page + ' · ' + b.table[0][0].toString().replace('.', ',') + ' à ' + b.table[b.table.length - 1][0].toString().replace('.', ',') + ' bar'
+        });
+      });
+    });
+    return res;
+  }
+
+  function catalogueArroseurs(catalogue, naandanjain) {
     return {
-      aspersion: ASPERSION,
+      aspersion: asperseursNaanDanJain(naandanjain).concat(ASPERSION),
       micro: MICRO,
       goutte: goutteursBoutique(catalogue).concat(GAINES)
     };
   }
 
-  var A = { catalogueArroseurs: catalogueArroseurs, goutteursBoutique: goutteursBoutique, debitBuse: debitBuse };
+  var A = { catalogueArroseurs: catalogueArroseurs, goutteursBoutique: goutteursBoutique, debitBuse: debitBuse, interpolerTable: interpolerTable, asperseursNaanDanJain: asperseursNaanDanJain };
   if (typeof module !== 'undefined' && module.exports) module.exports = A;
   else racine.Arroseurs = A;
 })(this);

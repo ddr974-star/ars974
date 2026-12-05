@@ -14,7 +14,8 @@ Ouvrir `dimensionnement/index.html`. Sur iPhone ou Android, « Ajouter à l'écr
 
 ## Données des arroseurs
 - Goutteurs : lus dans `boutique/produits.js` (le catalogue de la boutique), plus des tubes à goutteurs intégrés.
-- Asperseurs et micro-asperseurs : valeurs indicatives dans `arroseurs.js`, à vérifier sur la fiche du fabricant. On peut y ajouter des modèles.
+- Asperseurs NaanDanJain (19 modèles, 95 buses) : tableaux pression / débit / diamètre mouillé du catalogue « Aspersion » 01/2019, dans `naandanjain.js`. Le débit et la portée suivent la pression par interpolation dans le tableau.
+- Autres asperseurs et micro-asperseurs : valeurs indicatives dans `arroseurs.js`, à vérifier sur la fiche du fabricant.
 
 ## Méthode
 Darcy-Weisbach avec Swamee-Jain (tube PE, rugosité 0,007 mm, eau à 20 °C), facteur de Christiansen pour les tubes à sorties multiples, ¾ de la perte de la rampe pour les arroseurs non régulés.

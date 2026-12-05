@@ -162,3 +162,22 @@ test('14 micro-asperseurs de 103 L/h sur PEBD Ø16 : refusé', function () {
   assert.ok(auto.tubeRampe.de > 16);
   assert.ok(auto.maxArroseursRampe >= 14);
 });
+
+test('asperseurs NaanDanJain : tableaux du catalogue et interpolation', function () {
+  var N = require('../naandanjain.js');
+  var l = A.asperseursNaanDanJain(N);
+  assert.ok(l.length >= 90);
+  var b = l.filter(function (a) { return a.id === 'ndj-5035-sd-4-0-mm-noire-mono-'; })[0];
+  assert.strictEqual(b.debit, 1040);       // 1,040 m³/h à 3 bar (p. 22)
+  assert.strictEqual(b.portee, 13);        // D = 26 m
+  var it = A.interpolerTable(b.table, 3.5);
+  assert.strictEqual(Math.round(it.debit), 1120);
+  assert.strictEqual(it.hors, false);
+  assert.ok(A.interpolerTable(b.table, 6).hors);
+  // Chaque tableau est trié et cohérent
+  l.forEach(function (a) {
+    for (var i = 1; i < a.table.length; i++) {
+      assert.ok(a.table[i][0] > a.table[i - 1][0] && a.table[i][1] >= a.table[i - 1][1], a.nom);
+    }
+  });
+});

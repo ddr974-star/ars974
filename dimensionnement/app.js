@@ -3,12 +3,12 @@
   'use strict';
   var Dim = window.Dim;
   var fmt = Dim.fmt;
-  var ARROSEURS = window.Arroseurs.catalogueArroseurs(window.CATALOGUE);
+  var ARROSEURS = window.Arroseurs.catalogueArroseurs(window.CATALOGUE, window.NAANDANJAIN);
   var CLE = 'dimensionnement-irrigation-v1';
 
   var DEFAUTS = {
     aspersion: {
-      arroseur: 'asp-asperseur-impact-1-2-buse-4-mm', longueur: 100, largeur: 60, ecartArroseur: 12, ecartRampe: 12, postes: 3,
+      arroseur: 'ndj-5035-sd-4-0-mm-noire-mono-', longueur: 100, largeur: 60, ecartArroseur: 12, ecartRampe: 12, postes: 3,
       alimentationMilieu: false, distanceBorne: 50, denivele: 5, borneDebit: 20, bornePression: 4.5,
       pertesSingulieres: 10, pertesEquipement: 0.2, hauteurCanne: 1, besoinJour: 5, efficience: 75,
       diametreMere: -1, diametreRampe: -1
@@ -160,7 +160,12 @@
       var e = v();
       var ancien = e[def.cle];
       e[def.cle] = x * f;
-      if (def.cle === 'pressionArroseur' && !e.autoregulant && ancien > 0) {
+      var aTable = def.cle === 'pressionArroseur' ? arroseurParId(etat.mode, e.arroseur) : null;
+      if (aTable && aTable.table) {
+        var it = window.Arroseurs.interpolerTable(aTable.table, e.pressionArroseur);
+        e.debitArroseur = Math.round(it.debit);
+        e.portee = Math.round(it.d / 2 * 10) / 10;
+      } else if (def.cle === 'pressionArroseur' && !e.autoregulant && ancien > 0) {
         e.debitArroseur = Dim.debitAPression(e.debitArroseur, ancien, e.pressionArroseur);
       }
       if (def.cle === 'pMin' && e.pMax < e.pMin + 0.3) e.pMax = e.pMin + 0.3;
@@ -238,15 +243,16 @@
 
     var sel = document.getElementById('choix-arroseur');
     sel.innerHTML = '';
-    var groupes = {};
+    var groupes = {}, ordre = [];
     ARROSEURS[mode].forEach(function (a) {
-      var g = a.ref ? 'Catalogue de la boutique' : 'Modèles types';
-      if (!groupes[g]) { groupes[g] = document.createElement('optgroup'); groupes[g].label = g; }
+      var g = a.ref ? 'Catalogue de la boutique' : (a.groupe || 'Modèles types');
+      if (!groupes[g]) { groupes[g] = document.createElement('optgroup'); groupes[g].label = g; ordre.push(g); }
       var o = document.createElement('option');
       o.value = a.id; o.textContent = a.nom;
       groupes[g].appendChild(o);
     });
-    ['Catalogue de la boutique', 'Modèles types'].forEach(function (g) { if (groupes[g]) sel.appendChild(groupes[g]); });
+    ordre.sort(function (x, y) { return (x === 'Catalogue de la boutique' ? -1 : 0) - (y === 'Catalogue de la boutique' ? -1 : 0); });
+    ordre.forEach(function (g) { sel.appendChild(groupes[g]); });
 
     remplir('curseurs-arroseur', CURSEURS.arroseur[mode]);
     remplir('curseurs-parcelle', CURSEURS.parcelle(mode));
@@ -271,11 +277,19 @@
     var a = arroseurParId(mode, e.arroseur);
     var sel = document.getElementById('choix-arroseur');
     sel.value = a.id;
-    var modifie = Math.abs(a.debit - e.debitArroseur) > 0.01 || Math.abs(a.pression - e.pressionArroseur) > 0.01 ||
+    var horsTable = false;
+    if (a.table) {
+      var it = window.Arroseurs.interpolerTable(a.table, e.pressionArroseur);
+      horsTable = it.hors;
+      a = Object.assign({}, a, { debit: Math.round(it.debit), pression: e.pressionArroseur, portee: Math.round(it.d / 2 * 10) / 10 });
+    }
+    var modifie = Math.abs(a.debit - e.debitArroseur) > 0.51 || Math.abs(a.pression - e.pressionArroseur) > 0.01 ||
       (mode !== 'goutte' && Math.abs((a.portee || 0) - e.portee) > 0.01) ||
       (mode === 'goutte' && !!a.autoregulant !== !!e.autoregulant);
     document.getElementById('source-arroseur').innerHTML = a.source +
       (a.autoregulant ? ' · autorégulant ' + fmt(a.pMin, 1) + ' à ' + fmt(a.pMax, 1) + ' bar' : '') +
+      (a.table && !modifie && !horsTable ? ' · valeurs du tableau à ' + fmt(e.pressionArroseur, 1) + ' bar' : '') +
+      (horsTable ? ' · <b>pression hors du tableau, débit extrapolé</b>' : '') +
       (modifie ? ' · <b>valeurs modifiées au curseur</b>' : '');
 
     afficherResultats(r, e, mode);
