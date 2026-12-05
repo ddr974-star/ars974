@@ -59,7 +59,7 @@
         { cle: 'postes', label: 'Nombre de postes', min: 1, max: 30, pas: 1, unite: '', note: 'Secteurs arrosés l\'un après l\'autre.' },
         { cle: 'alimentationMilieu', type: 'bool', label: 'Rampes alimentées au milieu' }
       ]).concat(g ? [] : [{ cle: 'limites', type: 'bool', label: 'Arroser jusqu\'aux limites sans déborder (arroseurs en secteur sur les bords)' },
-        { cle: 'sansSecteur', type: 'bool', label: 'Arroseurs sans secteur : supprimer les rampes de bord', siLimites: true }]);
+        { cle: 'sansSecteur', type: 'bool', label: 'Arroseurs sans secteur : supprimer les rampes de bord (tous en plein cercle)' }]);
     },
     borne: [
       { cle: 'borneDebit', label: 'Débit disponible à la borne', min: 0.5, max: 120, pas: 0.5, unite: 'm³/h' },
@@ -189,8 +189,10 @@
     c.addEventListener('change', function () {
       v()[def.cle] = c.checked;
       // Quinconce et limites ne vont pas ensemble : cocher l'un décoche l'autre
-      if (def.cle === 'quinconce' && c.checked) { v().limites = false; v().sansSecteur = false; }
-      if (def.cle === 'limites' && c.checked) v().quinconce = false;
+      // Quinconce et secteurs en bordure ne vont pas ensemble ; quinconce et « sans secteur » oui
+      if (def.cle === 'quinconce' && c.checked && !v().sansSecteur) v().limites = false;
+      if (def.cle === 'limites' && c.checked) { v().quinconce = false; v().sansSecteur = false; }
+      if (def.cle === 'sansSecteur' && c.checked) v().limites = false;
       if (def.cle === 'autoregulant' && c.checked) v().pressionArroseur = Math.round((v().pMin + 0.5) * 10) / 10;
       majTout();
     });

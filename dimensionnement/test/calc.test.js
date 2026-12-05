@@ -234,3 +234,15 @@ test('quinconce : rampes impaires décalées, un arroseur de moins', () => {
   const plan = require('../plan.js').dessinerPlan(Object.assign({ mode: 'aspersion' }, base, { quinconce: true }), q, 'aspersion', {});
   assert.ok(plan.note.includes('quinconce'));
 });
+
+test('quinconce avec arroseurs sans secteur', () => {
+  const base = { mode: 'aspersion', longueur: 100, largeur: 60, ecartArroseur: 12, ecartRampe: 12, debitArroseur: 1000, pressionArroseur: 3, portee: 13, postes: 1, distanceBorne: 0, denivele: 0, borneDebit: 0, bornePression: 0, besoinJour: 5, efficience: 80, sansSecteur: true };
+  const s = Dim.dimensionner(base);
+  const q = Dim.dimensionner(Object.assign({}, base, { quinconce: true }));
+  assert.equal(s.sansSecteur, true);
+  assert.equal(q.sansSecteur, true);
+  assert.equal(q.quinconce, true);
+  assert.equal(q.nbArroseurs, s.nbArroseurs - Math.floor(s.nbRampes / 2));
+  // Avec les secteurs en bordure, le quinconce reste désactivé
+  assert.equal(Dim.dimensionner(Object.assign({}, base, { sansSecteur: false, limites: true, quinconce: true })).quinconce, false);
+});

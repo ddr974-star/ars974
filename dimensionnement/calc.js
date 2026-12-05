@@ -107,7 +107,8 @@
 
     // Arrosage jusqu'aux limites : arroseurs posés sur le bord, en secteur (90° aux coins, 180° sur les côtés),
     // écartement réel ajusté pour tomber juste sur la longueur et la largeur.
-    var limites = !!e.limites && e.mode !== 'goutte';
+    // « Arroseurs sans secteur » part de la même grille posée sur les limites
+    var limites = (!!e.limites || !!e.sansSecteur) && e.mode !== 'goutte';
     var nX, nY;
     if (limites) {
       nX = Math.max(2, Math.round(L / ea) + 1);
@@ -118,6 +119,7 @@
     // Arroseurs sans secteur (plein cercle uniquement) : on supprime les rampes de bord et les arroseurs
     // en bout de rampe, pour ne pas arroser hors du terrain.
     var sansSecteur = limites && !!e.sansSecteur;
+    // Quinconce possible avec des arroseurs sans secteur (tous en plein cercle), pas avec les secteurs en bordure
     r.limites = limites;
     r.sansSecteur = sansSecteur;
     r.ecartReelArroseur = ea;
@@ -145,7 +147,7 @@
       };
     }
     // Quinconce : une rampe sur deux décalée d'un demi-écartement, avec un arroseur de moins
-    var quinconce = !!e.quinconce && !limites && e.mode !== 'goutte' && r.arroseursParRampe >= 2 && r.nbRampes >= 2;
+    var quinconce = !!e.quinconce && (!limites || sansSecteur) && e.mode !== 'goutte' && r.arroseursParRampe >= 2 && r.nbRampes >= 2;
     r.quinconce = quinconce;
     r.positionsXDecale = quinconce ? r.positionsX.slice(0, -1).map(function (x) { return x + ea / 2; }) : r.positionsX;
     var rampesDecalees = quinconce ? Math.floor(r.nbRampes / 2) : 0;
