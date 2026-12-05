@@ -213,6 +213,18 @@ tr.trop td { color: var(--muted); }
 }
 .plan { margin: 8px -8px 0; overflow-x: auto; }
 .plan svg { display: block; width: 100%; height: auto; min-width: 300px; }
+
+/* Une couleur par rubrique */
+#carte-arroseur { --accent: #1F6FA3; --accent-soft: #DCEBF5; }
+#carte-parcelle { --accent: #8A5A1E; --accent-soft: #F3E6D3; }
+#carte-borne    { --accent: #6B3FA0; --accent-soft: #EAE0F5; }
+#carte-tuyaux   { --accent: #B4441B; --accent-soft: #F8E1D7; }
+#carte-plan     { --accent: #0F7A73; --accent-soft: #D5EFEC; }
+#resultats      { --accent: #2F6B3A; --accent-soft: #DDEBD8; }
+#carte-arroseur, #carte-parcelle, #carte-borne, #carte-tuyaux, #carte-plan, #resultats { border-left: 6px solid var(--accent); }
+.carte > h2 .num { background: var(--accent); color: #fff; }
+.carte > h2 { color: var(--accent); }
+.carte > h2 .resume { color: var(--muted); }
 .pied { color: var(--muted); font-size: 13px; text-align: center; padding: 0 16px 16px; }
 .cache { display: none !important; }
 @media (min-width: 720px) {
