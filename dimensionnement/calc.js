@@ -33,6 +33,7 @@
   ];
   var RUGOSITE_PE = 0.007; // mm
   var VITESSE_MAX = 1.5;   // m/s, limite usuelle dans une conduite d'irrigation
+  var VITESSE_MAX_RAMPE = 2; // m/s, limite dans une rampe
 
   /* Vitesse (m/s) pour un débit en m³/h dans un tube de diamètre intérieur di (mm). */
   function vitesse(qM3h, diMm) {
@@ -104,10 +105,53 @@
     var postes = Math.max(1, Math.round(e.postes));
     var coefSing = 1 + Math.max(e.pertesSingulieres || 0, 0) / 100;
 
+    // Arrosage jusqu'aux limites : arroseurs posés sur le bord, en secteur (90° aux coins, 180° sur les côtés),
+    // écartement réel ajusté pour tomber juste sur la longueur et la largeur.
+    // « Arroseurs sans secteur » part de la même grille posée sur les limites
+    var limites = (!!e.limites || !!e.sansSecteur) && e.mode !== 'goutte';
+    var nX, nY;
+    if (limites) {
+      nX = Math.max(2, Math.round(L / ea) + 1);
+      nY = Math.max(2, Math.round(W / el) + 1);
+      ea = L / (nX - 1);
+      el = W / (nY - 1);
+    }
+    // Arroseurs sans secteur (plein cercle uniquement) : on supprime les rampes de bord et les arroseurs
+    // en bout de rampe, pour ne pas arroser hors du terrain.
+    var sansSecteur = limites && !!e.sansSecteur;
+    // Quinconce possible avec des arroseurs sans secteur (tous en plein cercle), pas avec les secteurs en bordure
+    r.limites = limites;
+    r.sansSecteur = sansSecteur;
+    r.ecartReelArroseur = ea;
+    r.ecartReelRampe = el;
+
     r.surface = L * W;
-    r.nbRampes = Math.max(1, Math.round(W / el));
-    r.arroseursParRampe = Math.max(1, Math.round(L / ea));
-    r.nbArroseurs = r.nbRampes * r.arroseursParRampe;
+    r.nbRampes = limites ? nY : Math.max(1, Math.round(W / el));
+    r.arroseursParRampe = limites ? nX : Math.max(1, Math.round(L / ea));
+    r.positionsX = []; r.positionsY = [];
+    for (var ix = 0; ix < r.arroseursParRampe; ix++) r.positionsX.push(limites ? ix * ea : (ix + 0.5) * ea);
+    for (var iy = 0; iy < r.nbRampes; iy++) r.positionsY.push(limites ? iy * el : (iy + 0.5) * el);
+    if (sansSecteur) {
+      // On retire la première et la dernière rampe, et le premier et le dernier arroseur de chaque rampe
+      r.positionsX = nX > 2 ? r.positionsX.slice(1, -1) : [L / 2];
+      r.positionsY = nY > 2 ? r.positionsY.slice(1, -1) : [W / 2];
+      r.rampesSupprimees = r.nbRampes - r.positionsY.length;
+      r.nbRampes = r.positionsY.length;
+      r.arroseursParRampe = r.positionsX.length;
+      r.secteurs = { quart: 0, demi: 0, plein: r.nbRampes * r.arroseursParRampe };
+    } else if (limites) {
+      r.secteurs = {
+        quart: 4,
+        demi: 2 * Math.max(0, nX - 2) + 2 * Math.max(0, nY - 2),
+        plein: Math.max(0, nX - 2) * Math.max(0, nY - 2)
+      };
+    }
+    // Quinconce : une rampe sur deux décalée d'un demi-écartement, avec un arroseur de moins
+    var quinconce = !!e.quinconce && (!limites || sansSecteur) && e.mode !== 'goutte' && r.arroseursParRampe >= 2 && r.nbRampes >= 2;
+    r.quinconce = quinconce;
+    r.positionsXDecale = quinconce ? r.positionsX.slice(0, -1).map(function (x) { return x + ea / 2; }) : r.positionsX;
+    var rampesDecalees = quinconce ? Math.floor(r.nbRampes / 2) : 0;
+    r.nbArroseurs = r.nbRampes * r.arroseursParRampe - rampesDecalees;
     r.debitTotal = r.nbArroseurs * qa / 1000;         // m³/h, si tout arrosait en même temps
     r.pluviometrie = qa / (ea * el);                  // mm/h (L/h par m²)
 
@@ -146,7 +190,7 @@
     if (iR === undefined || iR < 0 || iR >= TUBES_RAMPE.length) {
       iR = TUBES_RAMPE.length - 1;
       for (var k = 0; k < TUBES_RAMPE.length; k++) {
-        if (perteRampe(TUBES_RAMPE[k]) <= perteAdmise && vitesse(qRampe, TUBES_RAMPE[k].di) <= 2) { iR = k; break; }
+        if (perteRampe(TUBES_RAMPE[k]) <= perteAdmise && vitesse(qRampe, TUBES_RAMPE[k].di) <= VITESSE_MAX_RAMPE) { iR = k; break; }
       }
       r.rampeAuto = true;
     }
@@ -155,8 +199,23 @@
     r.perteRampe = perteRampe(r.tubeRampe);
     r.vitesseRampe = vitesse(qRampe, r.tubeRampe.di);
     if (r.perteRampe > perteAdmise) {
-      r.alertes.push({ niveau: 'alerte', texte: 'La perte de charge dans la rampe (' + r.perteRampe.toFixed(2) + ' bar) dépasse ce qui est admis (' + perteAdmise.toFixed(2) + ' bar) : l\'arrosage sera irrégulier. Prenez un tube plus gros, raccourcissez la rampe ou alimentez-la au milieu.' });
+      r.alertes.push({ niveau: 'alerte', texte: 'La perte de charge dans la rampe (' + fmt(r.perteRampe, 2) + ' bar) dépasse ce qui est admis (' + fmt(perteAdmise, 2) + ' bar) : l\'arrosage sera irrégulier. Prenez un tube plus gros, raccourcissez la rampe ou alimentez-la au milieu.' });
     }
+    if (r.vitesseRampe > VITESSE_MAX_RAMPE) {
+      r.alertes.push({ niveau: 'alerte', texte: 'Vitesse de ' + fmt(r.vitesseRampe, 2) + ' m/s dans la rampe ' + r.tubeRampe.nom + ' (maximum conseillé ' + fmt(VITESSE_MAX_RAMPE, 1) + ' m/s) : ce tube ne fait pas passer ' + fmt(qRampe * 1000, 0) + ' L/h.' });
+    }
+    // Nombre maxi d'arroseurs que ce tube accepte avec le même écartement
+    r.maxArroseursRampe = 0;
+    for (var nMax = 1; nMax <= 2000; nMax++) {
+      var qn = nMax * qa / 1000;
+      var pn2 = mVersBar(perteUnitaire(qn, r.tubeRampe.di) * nMax * ea * facteurChristiansen(nMax) * coefSing);
+      if (pn2 > perteAdmise || vitesse(qn, r.tubeRampe.di) > VITESSE_MAX_RAMPE) break;
+      r.maxArroseursRampe = nMax;
+    }
+    if (r.maxArroseursRampe < sortiesRampe) {
+      r.alertes.push({ niveau: 'alerte', texte: 'Un tube ' + r.tubeRampe.nom + ' accepte au plus ' + r.maxArroseursRampe + ' arroseurs de ' + fmt(qa, qa < 10 ? 1 : 0) + ' L/h tous les ' + fmt(ea, 2) + ' m' + (e.alimentationMilieu ? ' de chaque côté' : '') + ', il en faut ' + sortiesRampe + '.' });
+    }
+
     // Pression à l'entrée de la rampe
     if (e.autoregulant) {
       r.pressionEntreeRampe = pFin + r.perteRampe;
@@ -191,7 +250,7 @@
     r.vitesseMere = r.candidatsMere[iM].vitesse;
     r.perteMere = r.candidatsMere[iM].perte;
     if (r.vitesseMere > VITESSE_MAX) {
-      r.alertes.push({ niveau: 'alerte', texte: 'Vitesse de ' + r.vitesseMere.toFixed(2) + ' m/s dans la conduite mère (maximum conseillé 1,5 m/s) : risque de coups de bélier et pertes de charge fortes.' });
+      r.alertes.push({ niveau: 'alerte', texte: 'Vitesse de ' + fmt(r.vitesseMere, 2) + ' m/s dans la conduite mère (maximum conseillé 1,5 m/s) : risque de coups de bélier et pertes de charge fortes.' });
     }
 
     // ---------- Borne ----------
@@ -221,6 +280,32 @@
       var diam = 2 * e.portee;
       r.recouvrementArroseur = ea / diam;
       r.recouvrementRampe = el / diam;
+      if (quinconce) {
+        r.alertes.push({ niveau: 'info', texte: 'Quinconce : une rampe sur deux est décalée de ' + fmt(ea / 2, 2) + ' m et porte un arroseur de moins. Pour un triangle équilatéral, écartez les rampes de ' + fmt(0.866 * ea, 1) + ' m (0,87 × l\'écartement sur la rampe).' });
+      } else if (!limites) {
+        r.alertes.push({ niveau: 'info', texte: 'Astuce : la disposition en quinconce (une rampe sur deux décalée) répartit l\'eau plus régulièrement, surtout avec du vent. Cochez « Disposition en quinconce » dans la rubrique Parcelle.' });
+      }
+      if (!limites) {
+        // Débordement : distance dont l'eau dépasse les limites du terrain
+        r.debordement = Math.max(0, e.portee - Math.min(ea, el) / 2);
+        if (r.debordement > 0.05) {
+          r.alertes.push({ niveau: 'info', texte: 'L\'eau sort du terrain de ' + fmt(r.debordement, 1) + ' m sur les bords (portée ' + fmt(e.portee, 1) + ' m, premier arroseur à ' + fmt(Math.min(ea, el) / 2, 1) + ' m du bord). Pour l\'éviter, activez « Arroser jusqu\'aux limites sans déborder ».' });
+        }
+      } else if (sansSecteur) {
+        // Premier arroseur à un écartement du bord : l'eau dépasse si la portée est plus grande,
+        // une bande reste sèche si elle est plus petite.
+        var bordMin = Math.min(r.positionsX[0], r.positionsY[0]);
+        var bordMax = Math.max(r.positionsX[0], r.positionsY[0]);
+        r.debordement = Math.max(0, e.portee - bordMin);
+        r.bandeSeche = Math.max(0, bordMax - e.portee);
+        r.alertes.push({ niveau: 'info', texte: 'Arroseurs sans secteur : les 2 rampes de bord et les arroseurs en bout de rampe sont supprimés. Il reste ' + r.nbRampes + ' rampe' + (r.nbRampes > 1 ? 's' : '') + ' de ' + r.arroseursParRampe + ' arroseurs, tous en plein cercle, le premier à ' + fmt(bordMin, 1) + ' m du bord.' +
+          (r.debordement > 0.05 ? ' L\'eau sort encore de ' + fmt(r.debordement, 1) + ' m (portée ' + fmt(e.portee, 1) + ' m).' : '') +
+          (r.bandeSeche > 0.05 ? ' Une bande de ' + fmt(r.bandeSeche, 1) + ' m le long des bords n\'est pas atteinte par l\'eau.' : '') });
+      } else {
+        r.debordement = 0;
+        r.alertes.push({ niveau: 'info', texte: 'Si vos arroseurs n\'ont pas de réglage de secteur, cochez « Arroseurs sans secteur » : les rampes de bord seront supprimées.' });
+        r.alertes.push({ niveau: 'info', texte: 'Arroseurs en bordure : ' + r.secteurs.quart + ' en quart de cercle (90°) aux coins, ' + r.secteurs.demi + ' en demi-cercle (180°) sur les côtés, ' + r.secteurs.plein + ' en plein cercle. Avec un même débit sur un secteur plus petit, la pluviométrie double sur les côtés et quadruple aux coins : prenez des buses plus petites en bordure, ou des buses à pluviométrie constante.' });
+      }
       if (ea > 0.65 * diam || el > 0.65 * diam) {
         r.alertes.push({ niveau: 'alerte', texte: 'Écartement trop grand pour une portée de ' + fmt(e.portee, 1) + ' m : restez sous ' + fmt(0.65 * diam, 1) + ' m (65 % du diamètre arrosé) pour un bon recouvrement.' });
       }

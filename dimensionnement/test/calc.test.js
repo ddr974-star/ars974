@@ -146,3 +146,103 @@ test('plan d\'implantation : un point par arroseur, lignes seules au-delà du se
   assert.strictEqual((pg.svg.match(/<circle /g) || []).length, 0);
   assert.ok(/ne sont pas tous dessinés/.test(pg.note));
 });
+
+test('14 micro-asperseurs de 103 L/h sur PEBD Ø16 : refusé', function () {
+  var e = { mode: 'micro', longueur: 70, largeur: 10, ecartArroseur: 5, ecartRampe: 5, debitArroseur: 103,
+    pressionArroseur: 2, portee: 4, postes: 1, distanceBorne: 10, denivele: 0, pertesSingulieres: 10,
+    pertesEquipement: 0.3, hauteurCanne: 0.5, borneDebit: 10, bornePression: 4, besoinJour: 5, efficience: 85,
+    diametreMere: -1, diametreRampe: 0 };
+  var r = Dim.dimensionner(e);
+  assert.strictEqual(r.arroseursParRampe, 14);
+  assert.ok(r.vitesseRampe > 2.5);
+  assert.ok(r.alertes.some(function (a) { return /ne fait pas passer/.test(a.texte); }));
+  assert.ok(r.maxArroseursRampe < 14);
+  // En automatique, l'outil choisit un tube plus gros qui accepte les 14 arroseurs
+  var auto = Dim.dimensionner(Object.assign({}, e, { diametreRampe: -1 }));
+  assert.ok(auto.tubeRampe.de > 16);
+  assert.ok(auto.maxArroseursRampe >= 14);
+});
+
+test('asperseurs NaanDanJain : tableaux du catalogue et interpolation', function () {
+  var N = require('../naandanjain.js');
+  var l = A.asperseursNaanDanJain(N);
+  assert.ok(l.length >= 90);
+  var b = l.filter(function (a) { return a.id === 'ndj-5035-sd-4-0-mm-noire-mono-'; })[0];
+  assert.strictEqual(b.debit, 1040);       // 1,040 m³/h à 3 bar (p. 22)
+  assert.strictEqual(b.portee, 13);        // D = 26 m
+  var it = A.interpolerTable(b.table, 3.5);
+  assert.strictEqual(Math.round(it.debit), 1120);
+  assert.strictEqual(it.hors, false);
+  assert.ok(A.interpolerTable(b.table, 6).hors);
+  // Chaque tableau est trié et cohérent
+  l.forEach(function (a) {
+    for (var i = 1; i < a.table.length; i++) {
+      assert.ok(a.table[i][0] > a.table[i - 1][0] && a.table[i][1] >= a.table[i - 1][1], a.nom);
+    }
+  });
+});
+
+test('arrosage jusqu\'aux limites : arroseurs en bordure, pas de débordement', function () {
+  var n = Dim.dimensionner(base);
+  assert.ok(n.debordement > 6);                       // portée 13 m, premier arroseur à 6 m du bord
+  assert.ok(n.alertes.some(function (a) { return /sort du terrain/.test(a.texte); }));
+  var r = Dim.dimensionner(avec({ limites: true }));
+  assert.strictEqual(r.debordement, 0);
+  assert.strictEqual(r.arroseursParRampe, 9);         // 100 m / 12 m -> 8 intervalles, 9 arroseurs
+  assert.strictEqual(r.nbRampes, 6);                  // 60 m / 12 m -> 5 intervalles, 6 rampes
+  assert.strictEqual(r.positionsX[0], 0);
+  assert.strictEqual(r.positionsX[8], 100);
+  assert.strictEqual(r.secteurs.quart, 4);
+  assert.strictEqual(r.secteurs.demi, 2 * 7 + 2 * 4);
+  assert.strictEqual(r.secteurs.plein, 7 * 4);
+  proche(r.ecartReelArroseur, 12.5, 1e-9);
+  var Plan = require('../plan.js');
+  var p = Plan.dessinerPlan(avec({ limites: true }), r, 'aspersion', { portees: true });
+  assert.strictEqual((p.svg.match(/<path d="M[^"]* A/g) || []).length, 4 + 22);
+});
+
+test('micro-aspersion : Hadar 7110 et 501-U', function () {
+  global.window = {};
+  require(path.join(__dirname, '..', '..', 'boutique', 'produits.js'));
+  var c = A.catalogueArroseurs(global.window.CATALOGUE, require('../naandanjain.js'));
+  var h = c.micro.filter(function (a) { return a.id === 'hadar-7110-1-4-mm'; })[0];
+  assert.strictEqual(h.debit, 103);
+  assert.strictEqual(h.portee, 5);
+  assert.strictEqual(Math.round(A.interpolerTable(h.table, 2).debit), 103);
+  assert.ok(c.micro.some(function (a) { return /501-U/.test(a.nom); }));
+});
+
+test('limites sans secteur : rampes de bord supprimées', () => {
+  const base = { mode: 'aspersion', longueur: 100, largeur: 60, ecartArroseur: 12, ecartRampe: 12, debitArroseur: 1000, pressionArroseur: 3, portee: 13, postes: 1, distanceBorne: 0, denivele: 0, borneDebit: 0, bornePression: 0, limites: true, besoinJour: 5, efficience: 80 };
+  const avec = Dim.dimensionner(base);
+  const sans = Dim.dimensionner(Object.assign({}, base, { sansSecteur: true }));
+  assert.equal(sans.nbRampes, avec.nbRampes - 2);
+  assert.equal(sans.arroseursParRampe, avec.arroseursParRampe - 2);
+  assert.equal(sans.secteurs.quart + sans.secteurs.demi, 0);
+  assert.ok(Math.abs(sans.positionsY[0] - sans.ecartReelRampe) < 1e-9);
+  assert.ok(sans.debordement > 0);
+});
+
+test('quinconce : rampes impaires décalées, un arroseur de moins', () => {
+  const base = { mode: 'aspersion', longueur: 96, largeur: 60, ecartArroseur: 12, ecartRampe: 12, debitArroseur: 1000, pressionArroseur: 3, portee: 13, postes: 1, distanceBorne: 0, denivele: 0, borneDebit: 0, bornePression: 0, besoinJour: 5, efficience: 80 };
+  const carre = Dim.dimensionner(base);
+  const q = Dim.dimensionner(Object.assign({}, base, { quinconce: true }));
+  assert.equal(q.quinconce, true);
+  assert.equal(q.nbArroseurs, carre.nbArroseurs - Math.floor(carre.nbRampes / 2));
+  assert.equal(q.positionsXDecale.length, q.arroseursParRampe - 1);
+  assert.ok(Math.abs(q.positionsXDecale[0] - q.positionsX[0] - 6) < 1e-9);
+  const plan = require('../plan.js').dessinerPlan(Object.assign({ mode: 'aspersion' }, base, { quinconce: true }), q, 'aspersion', {});
+  assert.ok(plan.note.includes('quinconce'));
+});
+
+test('quinconce avec arroseurs sans secteur', () => {
+  const base = { mode: 'aspersion', longueur: 100, largeur: 60, ecartArroseur: 12, ecartRampe: 12, debitArroseur: 1000, pressionArroseur: 3, portee: 13, postes: 1, distanceBorne: 0, denivele: 0, borneDebit: 0, bornePression: 0, besoinJour: 5, efficience: 80, sansSecteur: true };
+  const s = Dim.dimensionner(base);
+  const q = Dim.dimensionner(Object.assign({}, base, { quinconce: true }));
+  assert.equal(s.sansSecteur, true);
+  assert.equal(q.sansSecteur, true);
+  assert.equal(q.quinconce, true);
+  assert.equal(q.nbArroseurs, s.nbArroseurs - Math.floor(s.nbRampes / 2));
+  // Avec les secteurs en bordure, le quinconce reste désactivé
+  assert.equal(Dim.dimensionner(Object.assign({}, base, { sansSecteur: false, limites: true, quinconce: true })).quinconce, false);
+});

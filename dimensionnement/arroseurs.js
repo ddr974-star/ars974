@@ -39,6 +39,31 @@
     { id: 'micro-250', nom: 'Micro-asperseur 250 L/h', debit: 250, pression: 2, portee: 6, ecart: 7, source: 'Valeur indicative' }
   ];
 
+  /* Hadar 7110 NaanDanJain (micro-asperseur modulaire : buse + insert) : débits à 2 bar et couleurs de la fiche technique
+     NaanDanJain (11 buses), diamètres mouillés du catalogue France Arrosage 2026 (p. 157).
+     Plage de service 1,5 à 3 bar ; filtration 130 µ jusqu'à 1,2 mm, 200 µ à partir de 1,3 mm.
+     Les autres pressions sont calculées en √P, diamètre gardé constant. */
+  function hadar(buse, q2, d2, note) {
+    var t = [1.5, 2, 2.5, 3].map(function (p) { return [p, Math.round(q2 * Math.sqrt(p / 2)), d2]; });
+    return { id: 'hadar-7110-' + buse.split(' mm')[0].replace(',', '-') + '-mm', nom: 'Hadar 7110 · buse ' + buse, groupe: 'NaanDanJain Hadar 7110 (micro)',
+      debit: q2, pression: 2, portee: d2 / 2, ecart: Math.round(d2 * 0.5 * 2) / 2, table: t,
+      source: 'Fiche NaanDanJain et catalogue France Arrosage 2026, p. 157 · filtration ' + (parseFloat(buse.replace(',', '.')) <= 1.2 ? '130' : '200') + ' µ · ' + q2 + ' L/h et Ø ' + String(d2).replace('.', ',') + ' m à 2 bar' + (note || '') + ' · autres pressions calculées en √P' };
+  }
+  var NP = ' (diamètre non précisé pour cette buse : minimum de la gamme)';
+  var HADAR = [
+    hadar('0,8 mm Noire', 33, 8.4, NP),
+    hadar('0,9 mm Grise', 41, 8.4, NP),
+    hadar('1,0 mm Violette', 50, 8.4, NP),
+    hadar('1,1 mm Rouge', 61, 8.4, NP),
+    hadar('1,2 mm Orange', 75, 8.4, NP),
+    hadar('1,3 mm Verte', 87, 9.5),
+    hadar('1,4 mm Bleue', 103, 10.0),
+    hadar('1,6 mm Jaune', 128, 10.2),
+    hadar('1,8 mm Vert clair', 166, 10.6),
+    hadar('2,0 mm Blanche', 199, 11.0),
+    hadar('2,3 mm Marron', 265, 11.0)
+  ];
+
   var GAINES = [
     { id: 'gaine-16-2-33', nom: 'Tube à goutteurs intégrés Ø16 · 2 L/h tous les 33 cm', debit: 2, pression: 1, ecart: 0.33, autoregulant: false, source: 'Valeur indicative' },
     { id: 'gaine-16-2-50', nom: 'Tube à goutteurs intégrés Ø16 · 2 L/h tous les 50 cm', debit: 2, pression: 1, ecart: 0.5, autoregulant: false, source: 'Valeur indicative' },
@@ -81,15 +106,49 @@
     return liste;
   }
 
-  function catalogueArroseurs(catalogue) {
+  /* Interpolation dans un tableau [[P, Q, D], ...] trié par pression.
+     Hors du tableau : débit en √P depuis la ligne la plus proche, portée gardée. */
+  function interpolerTable(table, p) {
+    var t = table, n = t.length;
+    if (p <= t[0][0]) return { debit: t[0][1] * Math.sqrt(Math.max(p, 0) / t[0][0]), d: t[0][2], hors: p < t[0][0] - 1e-9 };
+    if (p >= t[n - 1][0]) return { debit: t[n - 1][1] * Math.sqrt(p / t[n - 1][0]), d: t[n - 1][2], hors: p > t[n - 1][0] + 1e-9 };
+    for (var i = 0; i < n - 1; i++) {
+      if (p >= t[i][0] && p <= t[i + 1][0]) {
+        var k = (p - t[i][0]) / (t[i + 1][0] - t[i][0]);
+        return { debit: t[i][1] + k * (t[i + 1][1] - t[i][1]), d: t[i][2] + k * (t[i + 1][2] - t[i][2]), hors: false };
+      }
+    }
+  }
+
+  /* Asperseurs NaanDanJain : une entrée par buse, réglée par défaut sur la ligne la plus proche de 3 bar. */
+  function asperseursNaanDanJain(liste) {
+    var res = [];
+    (liste || []).forEach(function (m) {
+      m.buses.forEach(function (b) {
+        var ref = b.table.reduce(function (a, r) { return Math.abs(r[0] - 3) < Math.abs(a[0] - 3) ? r : a; });
+        var ecart = Math.round(ref[2] * 0.5 * 2) / 2; // écartement de départ : 50 % du diamètre mouillé
+        res.push({
+          id: 'ndj-' + (m.modele + '-' + b.buse).toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+          nom: 'NaanDanJain ' + m.modele + ' · buse ' + b.buse,
+          groupe: 'NaanDanJain ' + m.modele,
+          debit: ref[1], pression: ref[0], portee: ref[2] / 2, ecart: ecart,
+          table: b.table,
+          source: 'Catalogue NaanDanJain 01/2019, p. ' + m.page + ' · ' + b.table[0][0].toString().replace('.', ',') + ' à ' + b.table[b.table.length - 1][0].toString().replace('.', ',') + ' bar'
+        });
+      });
+    });
+    return res;
+  }
+
+  function catalogueArroseurs(catalogue, naandanjain) {
     return {
-      aspersion: ASPERSION,
-      micro: MICRO,
+      aspersion: asperseursNaanDanJain(naandanjain).concat(ASPERSION),
+      micro: HADAR.concat(asperseursNaanDanJain((naandanjain || []).filter(function (m) { return /^501/.test(m.modele); }))).concat(MICRO),
       goutte: goutteursBoutique(catalogue).concat(GAINES)
     };
   }
 
-  var A = { catalogueArroseurs: catalogueArroseurs, goutteursBoutique: goutteursBoutique, debitBuse: debitBuse };
+  var A = { catalogueArroseurs: catalogueArroseurs, goutteursBoutique: goutteursBoutique, debitBuse: debitBuse, interpolerTable: interpolerTable, asperseursNaanDanJain: asperseursNaanDanJain };
   if (typeof module !== 'undefined' && module.exports) module.exports = A;
   else racine.Arroseurs = A;
 })(this);
